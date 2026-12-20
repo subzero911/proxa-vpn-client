@@ -13,26 +13,26 @@ class ApiClient {
   final Dio _dio;
   final ProxaApi _api;
 
-  Future<SubscriptionStatus> status(String userId) => _guard(() => _api.status(userId));
+  Future<SubscriptionStatus> status(String userId) => _guard('status', () => _api.status(userId));
 
   Future<String?> subscriptionUrl(String userId) =>
-      _guard(() async => (await _api.links(userId)).subscriptionUrl);
+      _guard('links', () async => (await _api.links(userId)).subscriptionUrl);
 
   Future<void> startTrial(String userId) =>
-      _guard(() => _api.startTrial(userId, 'Bearer ${AppConfig.clientApiKey}'));
+      _guard('trial', () => _api.startTrial(userId, 'Bearer ${AppConfig.clientApiKey}'));
 
   /// Скачивает содержимое подписки из панели.
   Future<String> downloadSubscription(String url) =>
       PanelSubscriptionApi(_dio, baseUrl: url).download(AppConfig.subscriptionUserAgent);
 
-  Future<T> _guard<T>(Future<T> Function() request) async {
+  /// Логирует эндпоинт и `detail` сервера; URL и токены в лог не попадают.
+  Future<T> _guard<T>(String endpoint, Future<T> Function() request) async {
     try {
       return await request();
     } on DioException catch (e) {
-      // Без URL, токенов и тел ответов: только диагностика транспорта.
-      debugPrint('API error: ${e.type}, HTTP ${e.response?.statusCode}');
       final response = e.response;
       final detail = response?.data is Map ? (response!.data as Map)['detail'] : null;
+      debugPrint('API $endpoint: HTTP ${response?.statusCode ?? e.type.name}, detail: $detail');
       final error = detail is Map ? detail['error'] : null;
       throw switch ((response?.statusCode, error)) {
         (404, _) => const UserNotFound(),
