@@ -10,9 +10,13 @@ part 'subscription_provider.g.dart';
 
 /// Старт триала — состояние кнопки на главном экране.
 final startTrialMutation = Mutation<void>();
+final retrySubscriptionMutation = Mutation<void>();
+
+/// Не повторяем сетевые ошибки автоматически: повтор только по действию пользователя.
+Duration? _noRetry(int retryCount, Object error) => null;
 
 /// Подписка пользователя и список хостов из панели.
-@Riverpod(keepAlive: true)
+@Riverpod(keepAlive: true, retry: _noRetry)
 class Subscription extends _$Subscription {
   @override
   Future<SubscriptionState> build() async {

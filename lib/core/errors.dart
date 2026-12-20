@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:adapty_flutter/adapty_flutter.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/experimental/mutation.dart';
@@ -11,10 +13,26 @@ String errorText(Object error) => switch (error) {
   TrialCooldown() => 'Пробный период пока недоступен',
   UserBanned() => 'Аккаунт заблокирован',
   UserNotFound() => 'Подписка не найдена',
-  DioException() => 'Нет связи с сервером',
+  DioException() => _dioErrorText(error),
   AdaptyError(:final message) => message,
   _ => 'Что-то пошло не так',
 };
+
+String _dioErrorText(DioException error) {
+  if (error.error is HandshakeException) return 'Не удалось установить защищённое HTTPS-соединение';
+  if (error.error is SocketException) return 'Сервер недоступен. Проверьте интернет и адрес API';
+  return switch (error.type) {
+    DioExceptionType.connectionTimeout ||
+    DioExceptionType.sendTimeout ||
+    DioExceptionType.receiveTimeout ||
+    DioExceptionType.transformTimeout => 'Сервер не отвечает: превышено время ожидания',
+    DioExceptionType.badCertificate => 'Сервер использует недоверенный сертификат',
+    DioExceptionType.connectionError => 'Сервер недоступен. Проверьте интернет и адрес API',
+    DioExceptionType.badResponse => 'Ошибка сервера: HTTP ${error.response?.statusCode ?? 'неизвестно'}',
+    DioExceptionType.cancel => 'Запрос отменён',
+    DioExceptionType.unknown => 'Ошибка сети. Проверьте адрес API и интернет',
+  };
+}
 
 /// Запускает мутацию из UI. Ошибка не теряется: она остаётся в состоянии мутации и показывается через ref.listen.
 Future<T?> runMutation<T>(

@@ -94,6 +94,10 @@ test/                       тесты на хрупкие места
    flutter run --dart-define-from-file=env.json
    ```
 
+   Для запуска через F5 в VS Code конфигурации `.vscode/launch.json` уже содержат этот аргумент. Если `env.json` отсутствует или `API_BASE_URL` заполнен неверно, приложение сразу покажет экран ошибки конфигурации вместо сетевых таймаутов.
+
+   Если подписка не загружается, проверьте, что адрес API доступен именно с телефона и используется HTTPS. Кнопка «Повторить» на главном экране показывает ход запроса; сетевые ошибки автоматически не повторяются.
+
 ### Настройка iOS (один раз, вручную в Xcode)
 
 Нативные части VPN (расширение `XrayTunnel`, App Group, entitlements) уже добавлены. Остаётся:
@@ -127,7 +131,9 @@ flutter build ios --no-codesign --debug --dart-define-from-file=env.example.json
 
 - `subscription_parser_test` — разбор подписки (Reality, XHTTP, Hysteria2, битые строки);
 - `subscription_provider_test` — состояния подписки при разных ответах API и разбор JSON `/status`;
-- `host_picker_test` — выбор хоста.
+- `host_picker_test` — выбор хоста;
+- `config_errors_test` — проверка адреса API и тексты сетевых ошибок;
+- `home_page_test` — центрирование главного экрана и повторный запрос без скрытых автоповторов Riverpod.
 
 ## Известные ограничения
 

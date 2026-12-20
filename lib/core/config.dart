@@ -1,3 +1,19 @@
+/// Проверяет адрес API и возвращает текст ошибки для экрана настройки.
+String? apiBaseUrlError(String value) {
+  final input = value.trim();
+  if (input.isEmpty) {
+    return 'Не задан API_BASE_URL. Создайте env.json по образцу env.example.json.';
+  }
+  final uri = Uri.tryParse(input);
+  if (uri == null || !uri.isAbsolute || uri.host.isEmpty) {
+    return 'API_BASE_URL должен быть полным адресом сервера, например https://api.example.com.';
+  }
+  if (uri.scheme != 'https' && uri.scheme != 'http') {
+    return 'API_BASE_URL должен начинаться с https:// или http://.';
+  }
+  return null;
+}
+
 /// Конфигурация приложения из --dart-define-from-file=env.json.
 abstract final class AppConfig {
   static const apiBaseUrl = String.fromEnvironment('API_BASE_URL');

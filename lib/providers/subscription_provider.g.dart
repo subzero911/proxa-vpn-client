@@ -21,7 +21,7 @@ final class SubscriptionProvider
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: _noRetry,
         name: r'subscriptionProvider',
         isAutoDispose: false,
         dependencies: null,
@@ -36,7 +36,7 @@ final class SubscriptionProvider
   Subscription create() => Subscription();
 }
 
-String _$subscriptionHash() => r'a0a1d1277cb12db3fe516f8c3f341f7e0c9e0745';
+String _$subscriptionHash() => r'7dd2fbcb6d9b43298d3fa51360fd8bb94d70c51e';
 
 /// Подписка пользователя и список хостов из панели.
 

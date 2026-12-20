@@ -19,7 +19,7 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MutationErrorListener(
-    mutations: [toggleVpnMutation, startTrialMutation],
+    mutations: [toggleVpnMutation, startTrialMutation, retrySubscriptionMutation],
     child: Scaffold(
       appBar: AppBar(
         title: Text('PROXA // VPN', style: mono(Theme.of(context).textTheme.titleLarge)),
@@ -36,18 +36,27 @@ class HomePage extends StatelessWidget {
           ),
         ],
       ),
-      body: const SafeArea(
-        child: Padding(
-          padding: .all(24),
-          child: Column(
-            children: [
-              Spacer(),
-              _PowerButton(),
-              SizedBox(height: 32),
-              _StatusLine(),
-              Spacer(),
-              _SubscriptionPanel(),
-            ],
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: const SizedBox(
+              width: .infinity,
+              child: Padding(
+                padding: .symmetric(horizontal: 24, vertical: 16),
+                child: Column(
+                  crossAxisAlignment: .center,
+                  children: [
+                    Spacer(),
+                    _PowerButton(),
+                    SizedBox(height: 32),
+                    _StatusLine(),
+                    Spacer(),
+                    _SubscriptionPanel(),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -218,14 +227,30 @@ class _ErrorCard extends ConsumerWidget {
   final String message;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Column(
-    spacing: 8,
-    children: [
-      Text(message, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-      TextButton(
-        onPressed: () => ref.invalidate(subscriptionProvider),
-        child: const Text('Повторить'),
-      ),
-    ],
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pending = ref.watch(retrySubscriptionMutation) is MutationPending;
+    return Column(
+      spacing: 8,
+      children: [
+        Text(
+          message,
+          textAlign: .center,
+          style: TextStyle(color: Theme.of(context).colorScheme.error),
+        ),
+        TextButton.icon(
+          onPressed: pending
+              ? null
+              : () => runMutation(
+                  retrySubscriptionMutation,
+                  ref,
+                  (tsx) => tsx.get(subscriptionProvider.notifier).refresh(),
+                ),
+          icon: pending
+              ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.refresh),
+          label: Text(pending ? 'Проверяем…' : 'Повторить'),
+        ),
+      ],
+    );
+  }
 }

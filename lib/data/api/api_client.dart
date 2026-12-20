@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../core/config.dart';
 import 'api_errors.dart';
@@ -28,6 +29,8 @@ class ApiClient {
     try {
       return await request();
     } on DioException catch (e) {
+      // Без URL, токенов и тел ответов: только диагностика транспорта.
+      debugPrint('API error: ${e.type}, HTTP ${e.response?.statusCode}');
       final response = e.response;
       final detail = response?.data is Map ? (response!.data as Map)['detail'] : null;
       final error = detail is Map ? detail['error'] : null;
