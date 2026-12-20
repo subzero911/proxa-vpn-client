@@ -4,20 +4,23 @@ import 'package:flutter_vless/flutter_vless.dart';
 
 import 'vpn_host.dart';
 
-/// Разбирает содержимое подписки (base64 или plain-ссылки) в список хостов.
+/// Разбирает содержимое подписки (Xray JSON, base64 или plain-ссылки) в список хостов.
 /// Битые и неподдерживаемые строки пропускаются, чтобы не терять остальные хосты.
 List<VpnHost> parseSubscription(String payload) {
   final text = _decodeIfBase64(payload.trim());
-  final hosts = text
-      .split(RegExp(r'[\r\n]+'))
-      .map((line) => line.trim())
-      .where((line) => line.contains('://'))
-      .map(_tryParse)
-      .nonNulls
-      .toList();
+  final isJson = text.startsWith('{') || text.startsWith('[');
+  final hosts = isJson
+      ? const <VpnHost>[]
+      : text
+            .split(RegExp(r'[\r\n]+'))
+            .map((line) => line.trim())
+            .where((line) => line.contains('://'))
+            .map(_tryParse)
+            .nonNulls
+            .toList();
   if (hosts.isNotEmpty) return hosts;
 
-  // Не ссылки: JSON/YAML-форматы разбирает сам плагин.
+  // Не ссылки: Xray JSON и другие форматы разбирает сам плагин.
   try {
     return FlutterVless.parseMany(text).map(VpnHost.fromVless).toList();
   } on Object {

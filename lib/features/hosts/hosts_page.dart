@@ -81,7 +81,7 @@ class _HostTile extends ConsumerWidget {
       leading: Icon(active ? Icons.bolt : Icons.dns_outlined, color: active ? scheme.primary : null),
       title: Text(host.remark),
       subtitle: Text(
-        '${host.protocol.toUpperCase()} · ${host.address}:${host.port}',
+        host.details,
         style: mono(Theme.of(context).textTheme.bodySmall)?.copyWith(color: scheme.onSurfaceVariant),
       ),
       trailing: selected ? Icon(Icons.check, color: scheme.primary) : null,

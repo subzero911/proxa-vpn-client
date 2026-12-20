@@ -4,8 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:proxa_vpn_mobile/domain/host_picker.dart';
 import 'package:proxa_vpn_mobile/domain/vpn_host.dart';
 
-VpnHost _host(String id) =>
-    VpnHost(id: id, remark: id, protocol: 'vless', address: '1.1.1.1', port: 443, config: '{}');
+VpnHost _host(String id) => VpnHost(id: id, remark: id, protocol: 'VLESS', config: '{}');
 
 void main() {
   final hosts = [_host('a'), _host('b'), _host('c')];
