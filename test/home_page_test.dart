@@ -27,10 +27,7 @@ class _ErrorSubscription extends Subscription {
   @override
   Future<SubscriptionState> build() async {
     onBuild();
-    throw DioException(
-      requestOptions: RequestOptions(),
-      type: DioExceptionType.connectionTimeout,
-    );
+    throw DioException(requestOptions: RequestOptions(), type: DioExceptionType.connectionTimeout);
   }
 }
 
@@ -55,7 +52,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(attempts, 1);
-    expect(find.text('PROXA // VPN'), findsOneWidget);
+    expect(find.text('PROXA VPN'), findsOneWidget);
     expect(find.text('Повторить'), findsOneWidget);
     expect(tester.getCenter(find.byType(OutlinedButton)).dx, moreOrLessEquals(393 / 2));
 

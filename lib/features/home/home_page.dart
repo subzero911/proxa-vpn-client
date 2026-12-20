@@ -22,7 +22,7 @@ class HomePage extends StatelessWidget {
     mutations: [toggleVpnMutation, startTrialMutation, retrySubscriptionMutation],
     child: Scaffold(
       appBar: AppBar(
-        title: Text('PROXA // VPN', style: mono(Theme.of(context).textTheme.titleLarge)),
+        title: Text('PROXA VPN', style: mono(Theme.of(context).textTheme.titleLarge)),
         actions: [
           IconButton(
             tooltip: 'Серверы',
@@ -136,9 +136,8 @@ class _StatusLine extends ConsumerWidget {
       children: [
         Text(
           status,
-          style: mono(textTheme.titleMedium)?.copyWith(
-            color: vpn.isConnected ? scheme.primary : scheme.onSurfaceVariant,
-          ),
+          style: mono(textTheme.titleMedium)
+              ?.copyWith(color: vpn.isConnected ? scheme.primary : scheme.onSurfaceVariant),
         ),
         if (host != null) Text('> $host', style: mono(textTheme.bodyMedium)),
         if (vpn.isConnected)
@@ -210,10 +209,7 @@ class _NoSubscriptionCard extends ConsumerWidget {
                       ),
                 child: Text(trialPending ? 'Запуск...' : 'Начать пробный период'),
               ),
-            FilledButton(
-              onPressed: () => context.push(Routes.paywall),
-              child: const Text('Оформить подписку'),
-            ),
+            FilledButton(onPressed: () => context.push(Routes.paywall), child: const Text('Оформить подписку')),
           ],
         ),
       ),

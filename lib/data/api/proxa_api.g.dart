@@ -135,10 +135,22 @@ class _PanelSubscriptionApi implements PanelSubscriptionApi {
   final ParseErrorLogger? errorLogger;
 
   @override
-  Future<String> download(String userAgent) async {
+  Future<String> download(
+    String userAgent,
+    String hwid,
+    String deviceOs,
+    String osVersion,
+    String deviceModel,
+  ) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
-    final _headers = <String, dynamic>{r'User-Agent': userAgent};
+    final _headers = <String, dynamic>{
+      r'User-Agent': userAgent,
+      r'X-HWID': hwid,
+      r'X-Device-OS': deviceOs,
+      r'X-Ver-OS': osVersion,
+      r'X-Device-Model': deviceModel,
+    };
     _headers.removeWhere((k, v) => v == null);
     const Map<String, dynamic>? _data = null;
     final _options = _setStreamType<String>(

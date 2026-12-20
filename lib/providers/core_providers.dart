@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/config.dart';
 import '../data/api/api_client.dart';
+import '../data/device_id.dart';
 import '../data/storage/app_storage.dart';
 
 part 'core_providers.g.dart';
@@ -14,6 +15,10 @@ AppStorage appStorage(Ref ref) => throw UnimplementedError('appStorage пере�
 /// `{platform}-{device_id}`; вычисляется в main и передаётся через override.
 @Riverpod(keepAlive: true)
 String userId(Ref ref) => throw UnimplementedError('userId переопределяется в main');
+
+/// Данные устройства (HWID); вычисляются в main и передаются через override.
+@Riverpod(keepAlive: true)
+DeviceIdentity deviceIdentity(Ref ref) => throw UnimplementedError('deviceIdentity переопределяется в main');
 
 @Riverpod(keepAlive: true)
 Dio dio(Ref ref) {
@@ -29,4 +34,4 @@ Dio dio(Ref ref) {
 }
 
 @Riverpod(keepAlive: true)
-ApiClient apiClient(Ref ref) => ApiClient(ref.watch(dioProvider));
+ApiClient apiClient(Ref ref) => ApiClient(ref.watch(dioProvider), ref.watch(deviceIdentityProvider));

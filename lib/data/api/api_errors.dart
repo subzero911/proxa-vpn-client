@@ -13,6 +13,11 @@ class UserBanned extends ApiError {
   const UserBanned();
 }
 
+/// Панель отказала: исчерпан лимит устройств подписки (403 Device limit reached).
+class DeviceLimitReached extends ApiError {
+  const DeviceLimitReached();
+}
+
 /// Триал недоступен до [endsAt] (403 trial_cooldown).
 class TrialCooldown extends ApiError {
   const TrialCooldown(this.endsAt);

@@ -139,5 +139,6 @@ flutter build ios --no-codesign --debug --dart-define-from-file=env.example.json
 
 - `CLIENT_API_KEY` находится в приложении и может быть извлечён. Для защиты от злоупотребления триалами стоит добавить App Attest / Play Integrity или ограничение по IP на сервере.
 - `identifierForVendor` на iOS меняется, если удалить все приложения вендора: пользователь получит новый `user_id`.
+- При скачивании подписки приложение отправляет HWID-заголовки (`X-HWID`, `X-Device-OS`, `X-Ver-OS`, `X-Device-Model`), как требует панель. Лимит устройств задаётся в панели: ставьте не меньше 2, иначе после переустановки на iOS (меняется `identifierForVendor`) пользователь упрётся в `Device limit reached`.
 - Формат подписки зависит от правил панели PasarGuard (по User-Agent). Приложение рассчитывает на формат `links_base64`.
 - Мутации Riverpod — экспериментальный API.

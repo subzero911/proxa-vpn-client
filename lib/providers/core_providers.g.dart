@@ -99,6 +99,52 @@ final class UserIdProvider extends $FunctionalProvider<String, String, String>
 
 String _$userIdHash() => r'f459956d367eb189226e3997cbef06b30624084a';
 
+/// Данные устройства (HWID); вычисляются в main и передаются через override.
+
+@ProviderFor(deviceIdentity)
+final deviceIdentityProvider = DeviceIdentityProvider._();
+
+/// Данные устройства (HWID); вычисляются в main и передаются через override.
+
+final class DeviceIdentityProvider
+    extends $FunctionalProvider<DeviceIdentity, DeviceIdentity, DeviceIdentity>
+    with $Provider<DeviceIdentity> {
+  /// Данные устройства (HWID); вычисляются в main и передаются через override.
+  DeviceIdentityProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'deviceIdentityProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$deviceIdentityHash();
+
+  @$internal
+  @override
+  $ProviderElement<DeviceIdentity> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  DeviceIdentity create(Ref ref) {
+    return deviceIdentity(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DeviceIdentity value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DeviceIdentity>(value),
+    );
+  }
+}
+
+String _$deviceIdentityHash() => r'6cdaf413ea33183258a822da8a617cab84c3e60f';
+
 @ProviderFor(dio)
 final dioProvider = DioProvider._();
 
@@ -178,4 +224,4 @@ final class ApiClientProvider
   }
 }
 
-String _$apiClientHash() => r'8c4443c9c80070ab4a96afd745c581b3de2e615d';
+String _$apiClientHash() => r'b693ea11a4ba0c40faa46b5541eee12ab4a4c238';

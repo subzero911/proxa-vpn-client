@@ -11,6 +11,7 @@ import 'format.dart';
 String errorText(Object error) => switch (error) {
   TrialCooldown(:final endsAt?) => 'Пробный период снова будет доступен ${formatDate(endsAt)}',
   TrialCooldown() => 'Пробный период пока недоступен',
+  DeviceLimitReached() => 'Достигнут лимит устройств для этой подписки',
   UserBanned() => 'Аккаунт заблокирован',
   UserNotFound() => 'Подписка не найдена',
   DioException() => _dioErrorText(error),

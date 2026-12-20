@@ -19,7 +19,8 @@ Future<void> main() async {
   }
 
   final storage = await AppStorage.open();
-  final userId = await resolveUserId(storage);
+  final device = await resolveDevice(storage);
+  final userId = device.userId;
 
   // Без ключа (dev-сборка) Adapty не активируем — экран оплаты покажет ошибку.
   if (AppConfig.adaptyPublicKey.isNotEmpty) {
@@ -33,6 +34,7 @@ Future<void> main() async {
       overrides: [
         appStorageProvider.overrideWithValue(storage),
         userIdProvider.overrideWithValue(userId),
+        deviceIdentityProvider.overrideWithValue(device),
       ],
       child: const ProxaApp(),
     ),

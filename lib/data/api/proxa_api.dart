@@ -26,5 +26,11 @@ abstract class PanelSubscriptionApi {
   factory PanelSubscriptionApi(Dio dio, {String? baseUrl}) = _PanelSubscriptionApi;
 
   @GET('')
-  Future<String> download(@Header('User-Agent') String userAgent);
+  Future<String> download(
+    @Header('User-Agent') String userAgent,
+    @Header('X-HWID') String hwid,
+    @Header('X-Device-OS') String deviceOs,
+    @Header('X-Ver-OS') String osVersion,
+    @Header('X-Device-Model') String deviceModel,
+  );
 }
