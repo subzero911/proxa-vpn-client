@@ -1,0 +1,91 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/theme.dart';
+import '../../core/errors.dart';
+import '../../domain/vpn_host.dart';
+import '../../providers/selected_host_provider.dart';
+import '../../providers/subscription_provider.dart';
+import '../../providers/vpn_provider.dart';
+
+class HostsPage extends ConsumerWidget {
+  const HostsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hosts = ref.watch(subscriptionProvider.select((s) => s.value?.hosts ?? const <VpnHost>[]));
+
+    return Scaffold(
+      appBar: AppBar(title: Text('СЕРВЕРЫ', style: mono(Theme.of(context).textTheme.titleLarge))),
+      body: RefreshIndicator(
+        onRefresh: () => ref.read(subscriptionProvider.notifier).refresh(),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            const _AutoTile(),
+            const Divider(height: 1),
+            ...hosts.map((host) => _HostTile(host: host)),
+            if (hosts.isEmpty)
+              const Padding(
+                padding: .all(32),
+                child: Text('Нет доступных серверов', textAlign: .center),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Сохраняет выбор и, если VPN включён, переподключается на выбранный хост.
+void _select(BuildContext context, WidgetRef ref, VpnHost? host) {
+  ref.read(selectedHostProvider.notifier).select(host?.id);
+  final vpn = ref.read(vpnProvider);
+  if (host != null && vpn.isOn && vpn.activeHost?.id != host.id) {
+    runMutation(toggleVpnMutation, ref, (tsx) => tsx.get(vpnProvider.notifier).switchTo(host));
+  }
+  context.pop();
+}
+
+class _AutoTile extends ConsumerWidget {
+  const _AutoTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isAuto = ref.watch(selectedHostProvider) == null;
+    final scheme = Theme.of(context).colorScheme;
+
+    return ListTile(
+      leading: const Icon(Icons.shuffle),
+      title: const Text('Авто'),
+      subtitle: const Text('случайный сервер при подключении'),
+      trailing: isAuto ? Icon(Icons.check, color: scheme.primary) : null,
+      onTap: () => _select(context, ref, null),
+    );
+  }
+}
+
+class _HostTile extends ConsumerWidget {
+  const _HostTile({required this.host});
+
+  final VpnHost host;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selected = ref.watch(selectedHostProvider) == host.id;
+    final active = ref.watch(vpnProvider.select((v) => v.isOn && v.activeHost?.id == host.id));
+    final scheme = Theme.of(context).colorScheme;
+
+    return ListTile(
+      leading: Icon(active ? Icons.bolt : Icons.dns_outlined, color: active ? scheme.primary : null),
+      title: Text(host.remark),
+      subtitle: Text(
+        '${host.protocol.toUpperCase()} · ${host.address}:${host.port}',
+        style: mono(Theme.of(context).textTheme.bodySmall)?.copyWith(color: scheme.onSurfaceVariant),
+      ),
+      trailing: selected ? Icon(Icons.check, color: scheme.primary) : null,
+      onTap: () => _select(context, ref, host),
+    );
+  }
+}

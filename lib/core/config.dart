@@ -1,0 +1,17 @@
+/// Конфигурация приложения из --dart-define-from-file=env.json.
+abstract final class AppConfig {
+  static const apiBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static const clientApiKey = String.fromEnvironment('CLIENT_API_KEY');
+  static const adaptyPublicKey = String.fromEnvironment('ADAPTY_PUBLIC_KEY');
+  static const adaptyPlacementId = String.fromEnvironment(
+    'ADAPTY_PLACEMENT_ID',
+    defaultValue: 'main',
+  );
+
+  /// Базовый bundle ID; суффикс Packet Tunnel плагин добавляет сам.
+  static const appBundleId = 'com.proxa.vpn';
+  static const appGroup = 'group.com.proxa.vpn';
+
+  /// User-Agent для загрузки подписки: попадает в правило панели `^.*` → links_base64.
+  static const subscriptionUserAgent = 'ProxaVPN/1.0';
+}

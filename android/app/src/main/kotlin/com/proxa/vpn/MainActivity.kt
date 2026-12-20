@@ -1,4 +1,4 @@
-package com.example.proxa_vpn_mobile
+package com.proxa.vpn
 
 import io.flutter.embedding.android.FlutterActivity
 
