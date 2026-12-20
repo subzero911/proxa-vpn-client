@@ -22,7 +22,7 @@ class HomePage extends StatelessWidget {
     mutations: [toggleVpnMutation, startTrialMutation, retrySubscriptionMutation],
     child: Scaffold(
       appBar: AppBar(
-        title: Text('PROXA VPN', style: mono(Theme.of(context).textTheme.titleLarge)),
+        title: Text('/* PROXA VPN */', style: mono(Theme.of(context).textTheme.titleLarge)),
         actions: [
           IconButton(
             tooltip: 'Серверы',

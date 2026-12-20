@@ -52,7 +52,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(attempts, 1);
-    expect(find.text('PROXA VPN'), findsOneWidget);
+    expect(find.text('/* PROXA VPN */'), findsOneWidget);
     expect(find.text('Повторить'), findsOneWidget);
     expect(tester.getCenter(find.byType(OutlinedButton)).dx, moreOrLessEquals(393 / 2));
 
