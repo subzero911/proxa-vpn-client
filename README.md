@@ -1,17 +1,137 @@
-# proxa_vpn_mobile
+# Proxa VPN
 
-A new Flutter project.
+Мобильный VPN-клиент (Android и iOS) для сервиса на базе PasarGuard. Приложение берёт подписку с нашего API-сервера (`pasarguard-api-server`), показывает список хостов и подключает VPN одной кнопкой. Подписка оплачивается через Adapty.
 
-## Getting Started
+## Что умеет
 
-This project is a starting point for a Flutter application.
+- **Онбординг** — 4 экрана при первом запуске, затем больше не показывается (флаг в sembast).
+- **Главный экран** — большая круглая кнопка ВКЛ/ВЫКЛ. Подключается к выбранному хосту, а если хост не выбран — к случайному.
+- **Серверы** — список хостов из панели. Если VPN выключен, выбор сохраняется для следующего подключения. Если включён — приложение переподключается на выбранный хост. Пункт «Авто» возвращает случайный выбор.
+- **Оплата** — планы «неделя / месяц / год» из Adapty, восстановление покупок.
+- **Триал** — если подписки нет, на главном экране предлагается пробный период (с учётом кулдауна).
 
-A few resources to get you started if this is your first Flutter project:
+Протоколы: VLESS (Reality, XHTTP), Hysteria2 и другие, которые поддерживает [`flutter_vless`](https://pub.dev/packages/flutter_vless) (ядро Xray).
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Как это работает
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```
+старт приложения
+  └─ main.dart: открыть sembast, получить user_id, активировать Adapty
+       └─ ProviderScope (хранилище и user_id передаются как overrides)
+
+user_id = "{ios|android}-{id устройства}"  — один и тот же в API и в Adapty
+
+subscriptionProvider
+  ├─ GET /subscription/{user_id}/status   → активна ли подписка
+  ├─ GET /subscription/{user_id}/links    → subscription_url панели
+  ├─ скачать subscription_url (User-Agent ProxaVPN/1.0 → панель отдаёт base64-ссылки)
+  └─ parseSubscription() → список VpnHost
+
+vpnProvider
+  └─ pickHost(выбранный или случайный) → flutter_vless.startVless(...)
+```
+
+Результат загрузки подписки — одно из состояний (`lib/domain/subscription_state.dart`):
+
+| Состояние | Когда | Что видит пользователь |
+|---|---|---|
+| `NoUser` | сервер вернул 404 | предложение триала и оплаты |
+| `Expired` | подписка истекла | триал (если не в кулдауне) и оплата |
+| `Banned` | аккаунт заблокирован | сообщение |
+| `Active` | подписка или триал активны | хосты, кнопка ВКЛ |
+
+**Покупка.** Adapty совершает покупку и шлёт вебхук на наш сервер, а сервер продлевает пользователя в PasarGuard. Поэтому после покупки приложение ждёт 3 секунды и перезагружает подписку.
+
+## Структура проекта
+
+```
+lib/
+  main.dart                 инициализация и ProviderScope
+  app/                      MaterialApp, тема, роутер (go_router)
+  core/                     конфиг, форматирование, тексты ошибок
+  data/
+    api/                    Retrofit-интерфейсы, ApiClient, модели ответов
+    storage/app_storage.dart  sembast: онбординг, выбранный хост
+    device_id.dart          получение user_id
+  domain/                   чистая логика без Flutter-UI
+    subscription_parser.dart  подписка → список хостов
+    host_picker.dart        выбранный или случайный хост
+    subscription_state.dart состояния подписки
+    vpn_host.dart           модель хоста
+  providers/                Riverpod-провайдеры
+  features/                 экраны: onboarding, home, hosts, paywall
+test/                       тесты на хрупкие места
+```
+
+### Управление состоянием
+
+Используется Riverpod 3 с кодогенерацией (`@riverpod`):
+
+- **Чтение** данных — обычные провайдеры (`subscriptionProvider`, `vpnProvider`, `paywallProductsProvider`).
+- **Действия** (включить VPN, начать триал, купить, восстановить покупки) — `Mutation` из `flutter_riverpod/experimental/mutation.dart`. Через них кнопки показывают загрузку, а ошибки попадают в SnackBar. Из UI мутации запускаются через `runMutation` (`lib/core/errors.dart`).
+- Хранилище и `user_id` готовятся асинхронно до `runApp` и передаются через `ProviderScope(overrides: ...)`, поэтому в UI не нужны состояния загрузки для них.
+
+## Запуск
+
+Нужен Flutter (см. `environment` в `pubspec.yaml`).
+
+1. Создайте `env.json` по образцу `env.example.json` (файл в `.gitignore`):
+
+   | Ключ | Что это |
+   |---|---|
+   | `API_BASE_URL` | адрес `pasarguard-api-server` |
+   | `CLIENT_API_KEY` | ключ клиента (нужен для старта триала) |
+   | `ADAPTY_PUBLIC_KEY` | публичный ключ Adapty |
+   | `ADAPTY_PLACEMENT_ID` | placement с тремя продуктами |
+
+   Без `ADAPTY_PUBLIC_KEY` приложение запускается, но экран оплаты покажет ошибку.
+
+2. Запуск:
+
+   ```bash
+   flutter pub get
+   dart run build_runner build
+   flutter run --dart-define-from-file=env.json
+   ```
+
+### Настройка iOS (один раз, вручную в Xcode)
+
+Нативные части VPN (расширение `XrayTunnel`, App Group, entitlements) уже добавлены. Остаётся:
+
+1. Выбрать Apple Team для таргетов `Runner` и `XrayTunnel`.
+2. Зарегистрировать App Group `group.com.proxa.vpn` и включить Network Extension (Packet Tunnel) для обоих App ID.
+3. Добавить capability In-App Purchase для `Runner`.
+
+VPN на iOS работает только на реальном устройстве. Bundle ID — `com.proxa.vpn`.
+
+## Разработка
+
+```bash
+dart run build_runner build      # кодогенерация (Riverpod, json, Retrofit)
+flutter analyze                  # анализ вместе с riverpod_lint
+flutter test                     # тесты
+dart run flutter_vless:doctor --platform android --vpn   # проверка нативной настройки VPN
+dart run flutter_vless:doctor --platform ios --vpn
+```
+
+Сборки для проверки:
+
+```bash
+flutter build apk --debug --dart-define-from-file=env.example.json
+flutter build ios --no-codesign --debug --dart-define-from-file=env.example.json
+```
+
+### Тесты
+
+Тестов немного, они покрывают только то, что легко сломать:
+
+- `subscription_parser_test` — разбор подписки (Reality, XHTTP, Hysteria2, битые строки);
+- `subscription_provider_test` — состояния подписки при разных ответах API и разбор JSON `/status`;
+- `host_picker_test` — выбор хоста.
+
+## Известные ограничения
+
+- `CLIENT_API_KEY` находится в приложении и может быть извлечён. Для защиты от злоупотребления триалами стоит добавить App Attest / Play Integrity или ограничение по IP на сервере.
+- `identifierForVendor` на iOS меняется, если удалить все приложения вендора: пользователь получит новый `user_id`.
+- Формат подписки зависит от правил панели PasarGuard (по User-Agent). Приложение рассчитывает на формат `links_base64`.
+- Мутации Riverpod — экспериментальный API.
