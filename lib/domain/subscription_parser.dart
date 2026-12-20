@@ -25,7 +25,14 @@ List<VpnHost> parseSubscription(String payload) {
   }
 }
 
+/// Протоколы, у которых UUID/пароль передаётся в userinfo ссылки.
+const _credentialSchemes = {'vless', 'trojan', 'hysteria2', 'hy2'};
+
 VpnHost? _tryParse(String line) {
+  final uri = Uri.tryParse(line);
+  if (uri == null || (_credentialSchemes.contains(uri.scheme.toLowerCase()) && uri.userInfo.isEmpty)) {
+    return null;
+  }
   try {
     return VpnHost.fromVless(FlutterVless.parseFromURL(line));
   } on Object {

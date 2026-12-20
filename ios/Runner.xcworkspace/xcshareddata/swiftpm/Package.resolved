@@ -1,0 +1,23 @@
+{
+  "pins" : [
+    {
+      "identity" : "adaptysdk-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/adaptyteam/AdaptySDK-iOS.git",
+      "state" : {
+        "revision" : "b12dbb7855db50a84978d1bc35e9b779bb2294e7",
+        "version" : "4.8.0"
+      }
+    },
+    {
+      "identity" : "tun2sockskit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/EbrahimTahernejad/Tun2SocksKit",
+      "state" : {
+        "revision" : "6cd93d0583db031d576ff1796f832f65f3aee06a",
+        "version" : "5.15.0"
+      }
+    }
+  ],
+  "version" : 2
+}

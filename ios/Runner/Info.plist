@@ -66,5 +66,7 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>FlutterVlessKeychainAccessGroup</key>
+	<string>group.com.proxa.vpn</string>
 </dict>
 </plist>
