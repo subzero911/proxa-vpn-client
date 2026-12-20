@@ -125,6 +125,24 @@ flutter build apk --debug --dart-define-from-file=env.example.json
 flutter build ios --no-codesign --debug --dart-define-from-file=env.example.json
 ```
 
+### Релизный APK (показать другу)
+
+```bash
+flutter build apk --release --dart-define-from-file=env.json
+```
+
+Файл: `build/app/outputs/flutter-apk/app-release.apk`. Чтобы получить меньшие файлы под каждую архитектуру (обычно нужен `arm64-v8a`):
+
+```bash
+flutter build apk --release --split-per-abi --dart-define-from-file=env.json
+```
+
+Заметки:
+- Релиз подписывается debug-ключом (см. `android/app/build.gradle.kts`): для установки вручную этого достаточно, для Google Play нужен свой keystore.
+- `env.json` вшивается в APK целиком, включая `CLIENT_API_KEY`, поэтому публично такой файл раздавать не стоит.
+- Перед отправкой проверьте релиз на своём телефоне: сжатие кода (R8) может сломать то, что работает в debug.
+- Для iOS так не получится: нужна подпись и TestFlight либо ad-hoc с UDID устройства.
+
 ### Тесты
 
 Тестов немного, они покрывают только то, что легко сломать:
