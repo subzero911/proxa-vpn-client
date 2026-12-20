@@ -127,14 +127,13 @@ flutter build ios --no-codesign --debug --dart-define-from-file=env.example.json
 
 ### Иконка приложения
 
-Иконка (неоновый символ питания на тёмном фоне) рисуется кодом:
+Иконка (неоновый символ питания на тёмном фоне) лежит в `assets/icon/`. Чтобы обновить иконки платформ после замены PNG:
 
 ```bash
-python3 tool/generate_icons.py        # пересоздать assets/icon/*.png (нужен Pillow)
-dart run flutter_launcher_icons       # разложить по android/ и ios/
+dart run flutter_launcher_icons
 ```
 
-Геометрия и цвета — в `tool/generate_icons.py`, настройки платформ — в секции `flutter_launcher_icons` в `pubspec.yaml`. После правок пересоберите приложение.
+Настройки — в секции `flutter_launcher_icons` в `pubspec.yaml`. После правок пересоберите приложение.
 
 ### Релизный APK (показать другу)
 
