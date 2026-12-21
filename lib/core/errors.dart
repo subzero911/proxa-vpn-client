@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:adapty_flutter/adapty_flutter.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/experimental/mutation.dart';
 
@@ -15,8 +14,12 @@ String errorText(Object error) => switch (error) {
   DeviceLimitReached() => 'Достигнут лимит устройств для этой подписки',
   UserBanned() => 'Аккаунт заблокирован',
   UserNotFound() => 'Подписка не найдена',
+  PaymentCreationFailed() => 'Не удалось создать платёж. Попробуйте позже',
+  PaymentPageUnavailable() => 'Не удалось открыть страницу оплаты',
+  PaymentCanceled() => 'Платёж был отменён',
+  PaymentTimeout() => 'Время ожидания оплаты истекло. Если вы оплатили, нажмите «Проверить оплату»',
+  PaymentNotActivated() => 'Оплата получена, подписка скоро активируется. Нажмите «Проверить оплату»',
   DioException() => _dioErrorText(error),
-  AdaptyError(:final message) => message,
   _ => 'Что-то пошло не так',
 };
 

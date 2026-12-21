@@ -29,3 +29,28 @@ class TrialCooldown extends ApiError {
 class TrialAlreadyUsed extends ApiError {
   const TrialAlreadyUsed();
 }
+
+/// Сервер не смог создать платёж (ответ с ошибкой на `POST /payments/`).
+class PaymentCreationFailed extends ApiError {
+  const PaymentCreationFailed();
+}
+
+/// Не удалось открыть страницу оплаты в браузере.
+class PaymentPageUnavailable extends ApiError {
+  const PaymentPageUnavailable();
+}
+
+/// Платёж отменён, отклонён банком, возвращён или истёк.
+class PaymentCanceled extends ApiError {
+  const PaymentCanceled();
+}
+
+/// Время ожидания оплаты вышло.
+class PaymentTimeout extends ApiError {
+  const PaymentTimeout();
+}
+
+/// Платёж принят, но подписка на сервере ещё не продлена.
+class PaymentNotActivated extends ApiError {
+  const PaymentNotActivated();
+}

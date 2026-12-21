@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/experimental/mutation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../core/retry.dart';
 import '../data/api/api_errors.dart';
 import '../domain/subscription_parser.dart';
 import '../domain/subscription_state.dart';
@@ -12,11 +13,8 @@ part 'subscription_provider.g.dart';
 final startTrialMutation = Mutation<void>();
 final retrySubscriptionMutation = Mutation<void>();
 
-/// Не повторяем сетевые ошибки автоматически: повтор только по действию пользователя.
-Duration? _noRetry(int retryCount, Object error) => null;
-
 /// Подписка пользователя и список хостов из панели.
-@Riverpod(keepAlive: true, retry: _noRetry)
+@Riverpod(keepAlive: true, retry: noRetry)
 class Subscription extends _$Subscription {
   @override
   Future<SubscriptionState> build() async {

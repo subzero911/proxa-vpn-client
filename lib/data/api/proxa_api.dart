@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:retrofit/retrofit.dart';
 
+import 'models/payment_models.dart';
 import 'models/subscription_models.dart';
 
 part 'proxa_api.g.dart';
@@ -21,6 +22,23 @@ abstract class ProxaApi {
     @Path() String userId,
     @Header('Authorization') String authorization,
     @Body() Map<String, String> body,
+  );
+
+  /// Публичный эндпоинт: словарь `{ключ тарифа: {label, days, price}}` (`dynamic` — генератор не умеет `Map<String, dynamic>`).
+  @GET('/payments/plans')
+  Future<dynamic> plans();
+
+  @POST('/payments/')
+  Future<PaymentCreated> createPayment(
+    @Header('Authorization') String authorization,
+    @Body() Map<String, String> body,
+  );
+
+  @GET('/payments/{paymentId}/status')
+  Future<PaymentStatusResponse> paymentStatus(
+    @Path() String paymentId,
+    @Query('user_id') String userId,
+    @Header('Authorization') String authorization,
   );
 }
 

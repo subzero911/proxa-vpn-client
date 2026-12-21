@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proxa_vpn_mobile/data/api/api_client.dart';
 import 'package:proxa_vpn_mobile/data/api/api_errors.dart';
+import 'package:proxa_vpn_mobile/data/api/models/payment_models.dart';
 import 'package:proxa_vpn_mobile/data/api/models/subscription_models.dart';
 import 'package:proxa_vpn_mobile/domain/subscription_state.dart';
 import 'package:proxa_vpn_mobile/providers/core_providers.dart';
@@ -30,6 +31,15 @@ class _FakeApi implements ApiClient {
 
   @override
   Future<void> startTrial(String userId) async {}
+
+  @override
+  Future<List<PaymentPlan>> plans() => throw UnimplementedError();
+
+  @override
+  Future<PaymentCreated> createPayment(String userId, String planKey) => throw UnimplementedError();
+
+  @override
+  Future<PaymentStatus> paymentStatus(String userId, String paymentId) => throw UnimplementedError();
 }
 
 Future<SubscriptionState> _load(Object status) {

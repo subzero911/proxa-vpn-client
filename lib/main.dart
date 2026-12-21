@@ -1,4 +1,3 @@
-import 'package:adapty_flutter/adapty_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,20 +19,12 @@ Future<void> main() async {
 
   final storage = await AppStorage.open();
   final device = await resolveDevice(storage);
-  final userId = device.userId;
-
-  // Без ключа (dev-сборка) Adapty не активируем — экран оплаты покажет ошибку.
-  if (AppConfig.adaptyPublicKey.isNotEmpty) {
-    await Adapty().activate(
-      configuration: AdaptyConfiguration(apiKey: AppConfig.adaptyPublicKey)..withCustomerUserId(userId),
-    );
-  }
 
   runApp(
     ProviderScope(
       overrides: [
         appStorageProvider.overrideWithValue(storage),
-        userIdProvider.overrideWithValue(userId),
+        userIdProvider.overrideWithValue(device.userId),
         deviceIdentityProvider.overrideWithValue(device),
       ],
       child: const ProxaApp(),

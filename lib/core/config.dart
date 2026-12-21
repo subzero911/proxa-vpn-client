@@ -18,11 +18,9 @@ String? apiBaseUrlError(String value) {
 abstract final class AppConfig {
   static const apiBaseUrl = String.fromEnvironment('API_BASE_URL');
   static const clientApiKey = String.fromEnvironment('CLIENT_API_KEY');
-  static const adaptyPublicKey = String.fromEnvironment('ADAPTY_PUBLIC_KEY');
-  static const adaptyPlacementId = String.fromEnvironment(
-    'ADAPTY_PLACEMENT_ID',
-    defaultValue: 'main',
-  );
+
+  /// Показывать тестовый тариф (`test_*`) на экране оплаты; в бою выключено, как в боте.
+  static const showTestPlan = bool.fromEnvironment('SHOW_TEST_PLAN');
 
   /// Базовый bundle ID; суффикс Packet Tunnel плагин добавляет сам.
   static const appBundleId = 'com.proxa.vpn';

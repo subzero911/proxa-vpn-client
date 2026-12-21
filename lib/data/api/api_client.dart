@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/config.dart';
 import '../device_id.dart';
 import 'api_errors.dart';
+import 'models/payment_models.dart';
 import 'models/subscription_models.dart';
 import 'proxa_api.dart';
 
@@ -23,7 +24,38 @@ class ApiClient {
       _guard('links', () async => (await _api.links(userId)).subscriptionUrl);
 
   Future<void> startTrial(String userId) =>
-      _guard('trial', () => _api.startTrial(userId, 'Bearer ${AppConfig.clientApiKey}', {'source': 'app'}));
+      _guard('trial', () => _api.startTrial(userId, _authorization, {'source': 'app'}));
+
+  /// Тарифы сервера, как их видит бот (`GET /payments/plans`).
+  Future<List<PaymentPlan>> plans() => _guard('plans', () async {
+    final data = await _api.plans() as Map<String, dynamic>;
+    return [
+      for (final MapEntry(:key, :value) in data.entries)
+        PaymentPlan.fromJson({...(value as Map<String, dynamic>), 'key': key}),
+    ];
+  }, mapUserErrors: false);
+
+  /// Создаёт платёж за тариф [planKey]; сбой сервера превращается в [PaymentCreationFailed].
+  Future<PaymentCreated> createPayment(String userId, String planKey) async {
+    try {
+      return await _guard(
+        'payment',
+        () => _api.createPayment(_authorization, {'user_id': userId, 'plan_key': planKey}),
+        mapUserErrors: false,
+      );
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.badResponse) throw const PaymentCreationFailed();
+      rethrow;
+    }
+  }
+
+  Future<PaymentStatus> paymentStatus(String userId, String paymentId) => _guard(
+    'payment status',
+    () async => (await _api.paymentStatus(paymentId, userId, _authorization)).status,
+    mapUserErrors: false,
+  );
+
+  String get _authorization => 'Bearer ${AppConfig.clientApiKey}';
 
   /// Скачивает содержимое подписки из панели, передавая HWID устройства.
   Future<String> downloadSubscription(String url) => _guard(
