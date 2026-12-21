@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/config.dart';
 import '../core/retry.dart';
+import '../data/analytics.dart';
 import '../data/api/api_client.dart';
 import '../data/api/api_errors.dart';
 import '../data/api/models/payment_models.dart';
@@ -64,12 +65,42 @@ UrlLauncher urlLauncher(Ref ref) => (url) async {
 
 /// Платёж, страница оплаты которого открыта в браузере.
 class PaymentAttempt {
-  const PaymentAttempt({required this.payment, this.expiresBefore});
+  const PaymentAttempt({required this.payment, this.plan, this.expiresBefore});
 
   final PaymentCreated payment;
 
+  /// Тариф, из которого создан платёж.
+  final PaymentPlan? plan;
+
   /// Срок подписки до оплаты: по его росту видно, что сервер продлил подписку.
   final DateTime? expiresBefore;
+}
+
+Map<String, Object?> _paymentProperties({String? paymentId, PaymentPlan? plan, String? errorType}) => {
+  'payment_id': ?paymentId,
+  if (plan != null) 'plan_key': plan.key,
+  if (plan != null) 'plan_label': plan.label,
+  if (plan != null) 'amount': plan.price,
+  'error_type': ?errorType,
+};
+
+PaymentPlan? _planForPayment(Ref ref, String paymentId) {
+  final attempt = ref.read(pendingPaymentProvider);
+  if (attempt == null || attempt.payment.paymentId != paymentId) return null;
+  return attempt.plan;
+}
+
+void _capturePaymentFinished(Ref ref, String paymentId, PaymentStatus status) {
+  final event = switch (status) {
+    PaymentStatus.succeeded => AnalyticsEvents.paymentSuccessful,
+    PaymentStatus.canceled => AnalyticsEvents.paymentCanceled,
+    PaymentStatus.refunded => AnalyticsEvents.paymentRefunded,
+    PaymentStatus.pending => null,
+  };
+  if (event == null) return;
+  ref
+      .read(analyticsProvider)
+      .capture(event, _paymentProperties(paymentId: paymentId, plan: _planForPayment(ref, paymentId)));
 }
 
 /// Ожидающий оплаты платёж; пока он задан, экран оплаты опрашивает его статус.
@@ -105,9 +136,18 @@ Stream<PaymentStatus> paymentStatus(Ref ref, String paymentId) async* {
       if (!ref.mounted) return;
     }
     final status = await _statusOrPending(api, userId, paymentId);
+    if (status != PaymentStatus.pending) {
+      _capturePaymentFinished(ref, paymentId, status);
+    }
     yield status;
     if (status != PaymentStatus.pending) return;
   }
+  ref
+      .read(analyticsProvider)
+      .capture(
+        AnalyticsEvents.paymentTimeout,
+        _paymentProperties(paymentId: paymentId, plan: _planForPayment(ref, paymentId)),
+      );
   throw const PaymentTimeout();
 }
 
@@ -122,22 +162,49 @@ Future<PaymentStatus> _statusOrPending(ApiClient api, String userId, String paym
 
 /// Создаёт платёж, открывает страницу оплаты и запоминает платёж для опроса статуса.
 Future<void> purchase(MutationTransaction tsx, PaymentPlan plan) async {
-  final payment = await tsx.get(apiClientProvider).createPayment(tsx.get(userIdProvider), plan.key);
-  await _openPaymentPage(tsx.get(urlLauncherProvider), payment);
+  final analytics = tsx.get(analyticsProvider);
+  final PaymentCreated payment;
+  try {
+    payment = await tsx.get(apiClientProvider).createPayment(tsx.get(userIdProvider), plan.key);
+  } catch (error) {
+    analytics.capture(
+      AnalyticsEvents.paymentCreationFailed,
+      _paymentProperties(plan: plan, errorType: '${error.runtimeType}'),
+    );
+    rethrow;
+  }
+
+  analytics.capture(AnalyticsEvents.paymentInitiated, _paymentProperties(paymentId: payment.paymentId, plan: plan));
+  try {
+    await _openPaymentPage(tsx.get(urlLauncherProvider), payment);
+  } catch (error) {
+    analytics.capture(
+      AnalyticsEvents.paymentPageUnavailable,
+      _paymentProperties(paymentId: payment.paymentId, plan: plan, errorType: '${error.runtimeType}'),
+    );
+    rethrow;
+  }
+
   final expiresBefore = switch (tsx.get(subscriptionProvider).value) {
     Active(:final expiresAt) => expiresAt,
     _ => null,
   };
-  tsx.get(pendingPaymentProvider.notifier).begin(PaymentAttempt(payment: payment, expiresBefore: expiresBefore));
+  tsx
+      .get(pendingPaymentProvider.notifier)
+      .begin(PaymentAttempt(payment: payment, plan: plan, expiresBefore: expiresBefore));
 }
 
 Future<void> reopenPayment(MutationTransaction tsx) async {
   final attempt = tsx.get(pendingPaymentProvider);
-  if (attempt != null) await _openPaymentPage(tsx.get(urlLauncherProvider), attempt.payment);
+  if (attempt != null) {
+    await _openPaymentPage(tsx.get(urlLauncherProvider), attempt.payment);
+  }
 }
 
 Future<void> _openPaymentPage(UrlLauncher launch, PaymentCreated payment) async {
-  if (!await launch(Uri.parse(payment.confirmationUrl))) throw const PaymentPageUnavailable();
+  if (!await launch(Uri.parse(payment.confirmationUrl))) {
+    throw const PaymentPageUnavailable();
+  }
 }
 
 /// Провайдер платежей отвечает «оплачен» раньше, чем вебхук продлевает подписку на нашем сервере,
@@ -156,6 +223,12 @@ Future<bool> confirmPayment(MutationTransaction tsx) async {
       return true;
     }
   }
+  tsx
+      .get(analyticsProvider)
+      .capture(
+        AnalyticsEvents.paymentActivationFailed,
+        _paymentProperties(paymentId: attempt.payment.paymentId, plan: attempt.plan),
+      );
   throw const PaymentNotActivated();
 }
 

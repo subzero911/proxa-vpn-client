@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/router.dart';
 import '../../app/theme.dart';
+import '../../data/analytics.dart';
+import '../../providers/core_providers.dart';
 import '../../providers/onboarding_provider.dart';
 
 typedef _Slide = ({IconData icon, String title, String body});
@@ -40,7 +42,8 @@ class OnboardingPage extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    Future<void> finish() async {
+    Future<void> finish({required bool skipped}) async {
+      ref.read(analyticsProvider).capture(AnalyticsEvents.onboardingCompleted, {'skipped': skipped});
       await ref.read(onboardingDoneProvider.notifier).complete();
       if (context.mounted) context.go(Routes.home);
     }
@@ -64,8 +67,8 @@ class OnboardingPage extends ConsumerWidget {
       skip: const Text('Пропустить'),
       next: const Icon(Icons.arrow_forward),
       done: const Text('Начать'),
-      onDone: finish,
-      onSkip: finish,
+      onDone: () => finish(skipped: false),
+      onSkip: () => finish(skipped: true),
       dotsDecorator: DotsDecorator(activeColor: scheme.primary, color: scheme.outlineVariant),
     );
   }

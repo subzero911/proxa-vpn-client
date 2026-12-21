@@ -266,7 +266,7 @@ final class PaymentStatusProvider
   }
 }
 
-String _$paymentStatusHash() => r'0914ae0e2a8ff933de486fdf5c7a17d60a745370';
+String _$paymentStatusHash() => r'5fb30244345ee8c9f66161108e1bc1441010a307';
 
 /// Статус платежа раз в [PaymentPolling.statusInterval], пока он не завершится.
 /// Сетевые сбои считаются «ещё не оплачен»; если лимит попыток исчерпан — [PaymentTimeout].

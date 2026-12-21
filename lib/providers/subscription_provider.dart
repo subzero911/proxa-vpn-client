@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/experimental/mutation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/retry.dart';
+import '../data/analytics.dart';
 import '../data/api/api_errors.dart';
 import '../domain/subscription_parser.dart';
 import '../domain/subscription_state.dart';
@@ -39,7 +40,25 @@ class Subscription extends _$Subscription {
   }
 
   Future<void> startTrial() async {
-    await ref.read(apiClientProvider).startTrial(ref.read(userIdProvider));
-    await refresh();
+    final analytics = ref.read(analyticsProvider);
+    analytics.capture(AnalyticsEvents.trialRequested);
+    try {
+      await ref.read(apiClientProvider).startTrial(ref.read(userIdProvider));
+      await refresh();
+      final expiresAt = switch (state.value) {
+        Active(:final expiresAt) => expiresAt,
+        _ => null,
+      };
+      analytics.capture(AnalyticsEvents.trialActivated, {'expires_at': expiresAt?.toIso8601String()});
+    } on TrialCooldown catch (error) {
+      analytics.capture(AnalyticsEvents.trialCooldownHit, {'cooldown_ends_at': error.endsAt?.toIso8601String()});
+      rethrow;
+    } on TrialAlreadyUsed {
+      analytics.capture(AnalyticsEvents.trialAlreadyUsed);
+      rethrow;
+    } catch (error) {
+      analytics.capture(AnalyticsEvents.trialFailed, {'error_type': '${error.runtimeType}'});
+      rethrow;
+    }
   }
 }

@@ -5,6 +5,7 @@
 - HTTP: dio + retrofit (`lib/data/api/proxa_api.dart`), `ApiClient` — фасад с маппингом ошибок в `ApiError`.
 - VPN: flutter_vless; Material — пакет `material_ui`.
 - Зависимости добавлять самых свежих версий с pub.dev (`flutter pub add <pkg>`).
+- В тестах зависимости мокать через `mockito` (`@GenerateNiceMocks`); ручные `Fake` допустимы для тестовых объектов, которые нельзя смоделировать mockito.
 
 ## Команды
 - Кодогенерация: `dart run build_runner build`

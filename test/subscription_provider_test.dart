@@ -1,56 +1,39 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:proxa_vpn_mobile/data/api/api_client.dart';
+import 'package:mockito/mockito.dart';
+import 'package:proxa_vpn_mobile/data/analytics.dart';
 import 'package:proxa_vpn_mobile/data/api/api_errors.dart';
-import 'package:proxa_vpn_mobile/data/api/models/payment_models.dart';
 import 'package:proxa_vpn_mobile/data/api/models/subscription_models.dart';
 import 'package:proxa_vpn_mobile/domain/subscription_state.dart';
 import 'package:proxa_vpn_mobile/providers/core_providers.dart';
 import 'package:proxa_vpn_mobile/providers/subscription_provider.dart';
 
-const _link =
-    'vless://b831381d-6324-4d53-ad4f-8cda48b30811@nl.example.com:443?security=tls&type=xhttp&path=%2Fxh#NL';
+import 'support/analytics_verify.dart';
+import 'support/mocks.mocks.dart';
 
-/// Фейковый API: [status] — ответ или ошибка для /status.
-class _FakeApi implements ApiClient {
-  _FakeApi(this.status_);
-
-  final Object status_;
-
-  @override
-  Future<SubscriptionStatus> status(String userId) async => switch (status_) {
-    SubscriptionStatus s => s,
-    final error => throw error,
-  };
-
-  @override
-  Future<String?> subscriptionUrl(String userId) async => 'https://panel.example.com/sub/token';
-
-  @override
-  Future<String> downloadSubscription(String url) async => _link;
-
-  @override
-  Future<void> startTrial(String userId) async {}
-
-  @override
-  Future<List<PaymentPlan>> plans() => throw UnimplementedError();
-
-  @override
-  Future<PaymentCreated> createPayment(String userId, String planKey) => throw UnimplementedError();
-
-  @override
-  Future<PaymentStatus> paymentStatus(String userId, String paymentId) => throw UnimplementedError();
-}
+const _link = 'vless://b831381d-6324-4d53-ad4f-8cda48b30811@nl.example.com:443?security=tls&type=xhttp&path=%2Fxh#NL';
 
 Future<SubscriptionState> _load(Object status) {
+  final api = MockApiClient();
+  when(api.status(any)).thenAnswer((_) async {
+    if (status is SubscriptionStatus) return status;
+    throw status;
+  });
+  when(api.subscriptionUrl(any)).thenAnswer((_) async => 'https://panel.example.com/sub/token');
+  when(api.downloadSubscription(any)).thenAnswer((_) async => _link);
   final container = ProviderContainer.test(
-    overrides: [
-      apiClientProvider.overrideWithValue(_FakeApi(status)),
-      userIdProvider.overrideWithValue('ios-test'),
-    ],
+    overrides: [apiClientProvider.overrideWithValue(api), userIdProvider.overrideWithValue('ios-test')],
   );
   return container.read(subscriptionProvider.future);
 }
+
+ProviderContainer _trialContainer(MockApiClient api, MockAnalytics analytics) => ProviderContainer.test(
+  overrides: [
+    apiClientProvider.overrideWithValue(api),
+    userIdProvider.overrideWithValue('ios-test'),
+    analyticsProvider.overrideWithValue(analytics),
+  ],
+);
 
 void main() {
   test('404 → NoUser', () async {
@@ -97,5 +80,63 @@ void main() {
 
     expect(status.trial?.inCooldown, isTrue);
     expect(status.trial?.cooldownEndsAt, DateTime.utc(2026, 12, 21, 10));
+  });
+
+  group('аналитика триала', () {
+    test('успешный запуск отправляет trial_requested и trial_activated', () async {
+      final expiresAt = DateTime.utc(2030, 1, 7);
+      final api = MockApiClient();
+      var statusCalls = 0;
+      when(api.status(any)).thenAnswer(
+        (_) async => statusCalls++ == 0
+            ? const SubscriptionStatus(isActive: false)
+            : SubscriptionStatus(isActive: true, expiresAt: expiresAt),
+      );
+      when(api.subscriptionUrl(any)).thenAnswer((_) async => 'https://panel.example.com/sub/token');
+      when(api.downloadSubscription(any)).thenAnswer((_) async => _link);
+      when(api.startTrial(any)).thenAnswer((_) async {});
+      final analytics = MockAnalytics();
+      final container = _trialContainer(api, analytics);
+      await container.read(subscriptionProvider.future);
+
+      await container.read(subscriptionProvider.notifier).startTrial();
+
+      verify(api.startTrial('ios-test')).called(1);
+      verifyAnalyticsEvent(analytics, AnalyticsEvents.trialRequested);
+      expect(verifyAnalyticsEventProperties(analytics, AnalyticsEvents.trialActivated), {
+        'expires_at': expiresAt.toIso8601String(),
+      });
+    });
+
+    test('кулдаун отправляет trial_cooldown_hit с датой', () async {
+      final cooldown = DateTime.utc(2030, 2);
+      final api = MockApiClient();
+      when(api.status(any)).thenAnswer((_) async => const SubscriptionStatus(isActive: false));
+      when(api.startTrial(any)).thenAnswer((_) async => throw TrialCooldown(cooldown));
+      final analytics = MockAnalytics();
+      final container = _trialContainer(api, analytics);
+      await container.read(subscriptionProvider.future);
+
+      await expectLater(container.read(subscriptionProvider.notifier).startTrial(), throwsA(isA<TrialCooldown>()));
+
+      verifyAnalyticsEvent(analytics, AnalyticsEvents.trialRequested);
+      expect(verifyAnalyticsEventProperties(analytics, AnalyticsEvents.trialCooldownHit), {
+        'cooldown_ends_at': cooldown.toIso8601String(),
+      });
+    });
+
+    test('использованный триал отправляет trial_already_used', () async {
+      final api = MockApiClient();
+      when(api.status(any)).thenAnswer((_) async => const SubscriptionStatus(isActive: false));
+      when(api.startTrial(any)).thenAnswer((_) async => throw const TrialAlreadyUsed());
+      final analytics = MockAnalytics();
+      final container = _trialContainer(api, analytics);
+      await container.read(subscriptionProvider.future);
+
+      await expectLater(container.read(subscriptionProvider.notifier).startTrial(), throwsA(isA<TrialAlreadyUsed>()));
+
+      verifyAnalyticsEvent(analytics, AnalyticsEvents.trialRequested);
+      verifyAnalyticsEvent(analytics, AnalyticsEvents.trialAlreadyUsed);
+    });
   });
 }

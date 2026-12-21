@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/config.dart';
+import '../data/analytics.dart';
 import '../data/api/api_client.dart';
 import '../data/device_id.dart';
 import '../data/storage/app_storage.dart';
@@ -19,6 +20,10 @@ String userId(Ref ref) => throw UnimplementedError('userId переопреде�
 /// Данные устройства (HWID); вычисляются в main и передаются через override.
 @Riverpod(keepAlive: true)
 DeviceIdentity deviceIdentity(Ref ref) => throw UnimplementedError('deviceIdentity переопределяется в main');
+
+/// Аналитика приложения; в main заменяется на PostHog при заданном ключе.
+@Riverpod(keepAlive: true)
+Analytics analytics(Ref ref) => const NoopAnalytics();
 
 @Riverpod(keepAlive: true)
 Dio dio(Ref ref) {

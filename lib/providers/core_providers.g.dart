@@ -145,6 +145,52 @@ final class DeviceIdentityProvider
 
 String _$deviceIdentityHash() => r'6cdaf413ea33183258a822da8a617cab84c3e60f';
 
+/// Аналитика приложения; в main заменяется на PostHog при заданном ключе.
+
+@ProviderFor(analytics)
+final analyticsProvider = AnalyticsProvider._();
+
+/// Аналитика приложения; в main заменяется на PostHog при заданном ключе.
+
+final class AnalyticsProvider
+    extends $FunctionalProvider<Analytics, Analytics, Analytics>
+    with $Provider<Analytics> {
+  /// Аналитика приложения; в main заменяется на PostHog при заданном ключе.
+  AnalyticsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'analyticsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$analyticsHash();
+
+  @$internal
+  @override
+  $ProviderElement<Analytics> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  Analytics create(Ref ref) {
+    return analytics(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Analytics value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Analytics>(value),
+    );
+  }
+}
+
+String _$analyticsHash() => r'5ab907505858d1021f29a8ae144c09c24d46ed6e';
+
 @ProviderFor(dio)
 final dioProvider = DioProvider._();
 

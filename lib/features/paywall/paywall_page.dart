@@ -4,17 +4,31 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
+import '../../core/config.dart';
 import '../../core/errors.dart';
+import '../../data/analytics.dart';
 import '../../data/api/api_errors.dart';
 import '../../data/api/models/payment_models.dart';
+import '../../providers/core_providers.dart';
 import '../../providers/paywall_provider.dart';
 import '../common/mutation_error_listener.dart';
 
-class PaywallPage extends ConsumerWidget {
+class PaywallPage extends ConsumerStatefulWidget {
   const PaywallPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PaywallPage> createState() => _PaywallPageState();
+}
+
+class _PaywallPageState extends ConsumerState<PaywallPage> {
+  @override
+  void initState() {
+    super.initState();
+    ref.read(analyticsProvider).capture(AnalyticsEvents.plansOpened, {'show_test': AppConfig.showTestPlan});
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final pending = ref.watch(pendingPaymentProvider);

@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mockito/mockito.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:proxa_vpn_mobile/app/theme.dart';
 import 'package:proxa_vpn_mobile/core/errors.dart';
+import 'package:proxa_vpn_mobile/data/analytics.dart';
 import 'package:proxa_vpn_mobile/data/api/api_errors.dart';
 import 'package:proxa_vpn_mobile/data/api/models/payment_models.dart';
 import 'package:proxa_vpn_mobile/data/api/models/subscription_models.dart';
@@ -15,7 +17,7 @@ import 'package:proxa_vpn_mobile/features/paywall/paywall_page.dart';
 import 'package:proxa_vpn_mobile/providers/paywall_provider.dart';
 import 'package:proxa_vpn_mobile/providers/subscription_provider.dart';
 
-import 'support/fake_api_client.dart';
+import 'support/analytics_verify.dart';
 import 'support/payment_test_env.dart';
 
 const _plans = [
@@ -38,7 +40,7 @@ PaymentTestEnv _env({
   SubscriptionState? afterRefresh,
   bool canLaunch = true,
 }) => PaymentTestEnv(
-  api: FakeApiClient(
+  api: mockPaymentApi(
     plansResult: _plans,
     paymentStatuses: paymentStatuses,
     subscriptionStatuses: subscriptionStatuses,
@@ -91,8 +93,10 @@ Future<void> _buy(WidgetTester tester, String planLabel) async {
 
 void main() {
   testWidgets('показывает тарифы сервера с ценами, тестовый скрыт', (tester) async {
-    await _openPaywall(tester, _env());
+    final env = _env();
+    await _openPaywall(tester, env);
 
+    expect(verifyAnalyticsEventProperties(env.analytics, AnalyticsEvents.plansOpened), {'show_test': false});
     expect(find.text('1 неделя'), findsOneWidget);
     expect(find.text('149 ₽'), findsOneWidget);
     expect(find.text('1 месяц'), findsOneWidget);
@@ -114,7 +118,7 @@ void main() {
     await tester.tap(find.text('Повторить'));
     await tester.pumpAndSettle();
 
-    expect(env.api.plansCalls, 2);
+    verify(env.api.plans()).called(2);
   });
 
   testWidgets('«Купить» создаёт платёж, открывает страницу оплаты и показывает ожидание', (tester) async {
@@ -123,7 +127,7 @@ void main() {
 
     await _buy(tester, '1 месяц');
 
-    expect(env.api.createdPayments, [(userId: 'ios-test', planKey: '30d')]);
+    verify(env.api.createPayment('ios-test', '30d')).called(1);
     expect(env.launched, [Uri.parse('https://pay.example/x')]);
     expect(find.text('Ожидаем оплату…'), findsOneWidget);
     expect(find.text('Купить'), findsNothing);
@@ -144,7 +148,7 @@ void main() {
     final env = _env();
     await _openPaywall(tester, env);
     await _buy(tester, '1 месяц');
-    final callsBeforeCancel = env.api.paymentStatusCalls;
+    verify(env.api.paymentStatus('ios-test', 'pay-1')).called(greaterThan(0));
 
     await tester.tap(find.text('Отмена'));
     await tester.pump();
@@ -152,7 +156,7 @@ void main() {
 
     expect(find.text('Купить'), findsNWidgets(2));
     expect(find.text('Ожидаем оплату…'), findsNothing);
-    expect(env.api.paymentStatusCalls, callsBeforeCancel);
+    verifyNever(env.api.paymentStatus('ios-test', 'pay-1'));
   });
 
   testWidgets('оплата подтверждена: подписка обновлена, экран закрывается', (tester) async {
@@ -236,7 +240,10 @@ void main() {
   });
 
   testWidgets('«Проверить оплату»: подписки пока нет — остаёмся на экране', (tester) async {
-    final env = PaymentTestEnv(api: FakeApiClient(plansResult: _plans), polling: _polling);
+    final env = PaymentTestEnv(
+      api: mockPaymentApi(plansResult: _plans),
+      polling: _polling,
+    );
     await _openPaywall(tester, env);
 
     await tester.tap(find.text('Проверить оплату'));

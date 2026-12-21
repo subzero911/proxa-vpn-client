@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app/app.dart';
 import 'app/config_error_app.dart';
 import 'core/config.dart';
+import 'data/analytics.dart';
 import 'data/device_id.dart';
 import 'data/storage/app_storage.dart';
 import 'providers/core_providers.dart';
@@ -19,6 +20,7 @@ Future<void> main() async {
 
   final storage = await AppStorage.open();
   final device = await resolveDevice(storage);
+  final analytics = await createAnalytics(device);
 
   runApp(
     ProviderScope(
@@ -26,6 +28,7 @@ Future<void> main() async {
         appStorageProvider.overrideWithValue(storage),
         userIdProvider.overrideWithValue(device.userId),
         deviceIdentityProvider.overrideWithValue(device),
+        analyticsProvider.overrideWithValue(analytics),
       ],
       child: const ProxaApp(),
     ),
