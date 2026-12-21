@@ -71,4 +71,21 @@ void main() {
       throwsA(isA<DioException>()),
     );
   });
+
+  test('запрос триала отправляет source=app', () async {
+    final adapter = _CapturingAdapter(200, '{}');
+
+    await _client(adapter).startTrial('ios-ABC');
+
+    expect(adapter.captured!.data, {'source': 'app'});
+  });
+
+  test('403 trial_already_used → TrialAlreadyUsed', () async {
+    final adapter = _CapturingAdapter(403, '{"detail":{"error":"trial_already_used"}}');
+
+    expect(
+      _client(adapter).startTrial('ios-ABC'),
+      throwsA(isA<TrialAlreadyUsed>()),
+    );
+  });
 }

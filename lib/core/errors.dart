@@ -9,6 +9,7 @@ import 'format.dart';
 
 /// Человекочитаемый текст ошибки для UI.
 String errorText(Object error) => switch (error) {
+  TrialAlreadyUsed() => 'Пробный период уже использован. Оформите подписку',
   TrialCooldown(:final endsAt?) => 'Пробный период снова будет доступен ${formatDate(endsAt)}',
   TrialCooldown() => 'Пробный период пока недоступен',
   DeviceLimitReached() => 'Достигнут лимит устройств для этой подписки',

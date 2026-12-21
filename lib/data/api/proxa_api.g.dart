@@ -75,12 +75,17 @@ class _ProxaApi implements ProxaApi {
   }
 
   @override
-  Future<void> startTrial(String userId, String authorization) async {
+  Future<void> startTrial(
+    String userId,
+    String authorization,
+    Map<String, String> body,
+  ) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{r'Authorization': authorization};
     _headers.removeWhere((k, v) => v == null);
-    const Map<String, dynamic>? _data = null;
+    final _data = <String, dynamic>{};
+    _data.addAll(body);
     final _options = _setStreamType<void>(
       Options(method: 'POST', headers: _headers, extra: _extra)
           .compose(

@@ -23,7 +23,7 @@ class ApiClient {
       _guard('links', () async => (await _api.links(userId)).subscriptionUrl);
 
   Future<void> startTrial(String userId) =>
-      _guard('trial', () => _api.startTrial(userId, 'Bearer ${AppConfig.clientApiKey}'));
+      _guard('trial', () => _api.startTrial(userId, 'Bearer ${AppConfig.clientApiKey}', {'source': 'app'}));
 
   /// Скачивает содержимое подписки из панели, передавая HWID устройства.
   Future<String> downloadSubscription(String url) => _guard(
@@ -58,6 +58,7 @@ class ApiClient {
         (403, 'trial_cooldown') when mapUserErrors => TrialCooldown(
           DateTime.tryParse('${(detail as Map)['cooldown_ends_at']}'),
         ),
+        (403, 'trial_already_used') when mapUserErrors => const TrialAlreadyUsed(),
         _ => e,
       };
     }

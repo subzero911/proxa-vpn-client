@@ -24,3 +24,8 @@ class TrialCooldown extends ApiError {
 
   final DateTime? endsAt;
 }
+
+/// Одноразовый триал приложения уже использован (403 trial_already_used).
+class TrialAlreadyUsed extends ApiError {
+  const TrialAlreadyUsed();
+}

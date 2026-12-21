@@ -165,7 +165,7 @@ class _SubscriptionPanel extends ConsumerWidget {
       ),
       AsyncValue(value: NoUser()) => const _NoSubscriptionCard(),
       AsyncValue(value: Expired(:final trial)) => _NoSubscriptionCard(
-        cooldownEndsAt: trial?.inCooldown ?? false ? trial?.cooldownEndsAt : null,
+        trialUsed: trial != null && !trial.isActive && trial.trialEndsAt != null,
       ),
       AsyncValue(value: Banned()) => Text('аккаунт заблокирован', style: textStyle),
       AsyncError(:final error) => _ErrorCard(message: errorText(error)),
@@ -174,16 +174,16 @@ class _SubscriptionPanel extends ConsumerWidget {
   }
 }
 
-/// Нет подписки: триал (если не в кулдауне) и переход к оплате.
+/// Нет подписки: триал (если ещё не использован) и переход к оплате.
 class _NoSubscriptionCard extends ConsumerWidget {
-  const _NoSubscriptionCard({this.cooldownEndsAt});
+  const _NoSubscriptionCard({this.trialUsed = false});
 
-  final DateTime? cooldownEndsAt;
+  /// Триал приложения одноразовый: после окончания доступна только покупка.
+  final bool trialUsed;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final trialPending = ref.watch(startTrialMutation) is MutationPending;
-    final cooldown = cooldownEndsAt;
 
     return Card(
       child: Padding(
@@ -193,12 +193,10 @@ class _NoSubscriptionCard extends ConsumerWidget {
           crossAxisAlignment: .stretch,
           children: [
             Text(
-              cooldown == null
-                  ? 'Нет активной подписки'
-                  : 'Пробный период снова будет доступен ${formatDate(cooldown)}',
+              trialUsed ? 'Пробный период закончился' : 'Нет активной подписки',
               textAlign: .center,
             ),
-            if (cooldown == null)
+            if (!trialUsed)
               FilledButton.tonal(
                 onPressed: trialPending
                     ? null

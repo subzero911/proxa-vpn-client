@@ -17,7 +17,11 @@ abstract class ProxaApi {
   Future<SubscriptionLink> links(@Path() String userId);
 
   @POST('/subscription/{userId}/trial')
-  Future<void> startTrial(@Path() String userId, @Header('Authorization') String authorization);
+  Future<void> startTrial(
+    @Path() String userId,
+    @Header('Authorization') String authorization,
+    @Body() Map<String, String> body,
+  );
 }
 
 /// Retrofit-интерфейс подписки панели; baseUrl — полный subscription_url.
