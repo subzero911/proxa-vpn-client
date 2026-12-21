@@ -82,6 +82,52 @@ void main() {
     expect(status.trial?.cooldownEndsAt, DateTime.utc(2026, 12, 21, 10));
   });
 
+  group('ensureActive', () {
+    ProviderContainer activeContainer(MockApiClient api) => ProviderContainer.test(
+      overrides: [apiClientProvider.overrideWithValue(api), userIdProvider.overrideWithValue('ios-test')],
+    );
+
+    test('активная подписка → true, состояние не перезагружается', () async {
+      final api = MockApiClient();
+      when(api.status(any)).thenAnswer((_) async => const SubscriptionStatus(isActive: true));
+      when(api.subscriptionUrl(any)).thenAnswer((_) async => 'https://panel.example.com/sub/token');
+      when(api.downloadSubscription(any)).thenAnswer((_) async => _link);
+      final container = activeContainer(api);
+      await container.read(subscriptionProvider.future);
+
+      expect(await container.read(subscriptionProvider.notifier).ensureActive(), isTrue);
+      verify(api.status('ios-test')).called(2);
+      verify(api.subscriptionUrl(any)).called(1);
+      verify(api.downloadSubscription(any)).called(1);
+    });
+
+    test('подписка истекла → false и состояние обновлено до Expired', () async {
+      var active = true;
+      final api = MockApiClient();
+      when(api.status(any)).thenAnswer((_) async => SubscriptionStatus(isActive: active));
+      when(api.subscriptionUrl(any)).thenAnswer((_) async => 'https://panel.example.com/sub/token');
+      when(api.downloadSubscription(any)).thenAnswer((_) async => _link);
+      final container = activeContainer(api);
+      await container.read(subscriptionProvider.future);
+      expect(container.read(subscriptionProvider).value, isA<Active>());
+
+      active = false;
+      expect(await container.read(subscriptionProvider.notifier).ensureActive(), isFalse);
+      expect(container.read(subscriptionProvider).value, isA<Expired>());
+    });
+
+    test('404 → false и состояние обновлено до NoUser', () async {
+      final api = MockApiClient();
+      when(api.status(any)).thenAnswer((_) async => throw const UserNotFound());
+      final container = activeContainer(api);
+      await container.read(subscriptionProvider.future);
+      expect(container.read(subscriptionProvider).value, isA<NoUser>());
+
+      expect(await container.read(subscriptionProvider.notifier).ensureActive(), isFalse);
+      expect(container.read(subscriptionProvider).value, isA<NoUser>());
+    });
+  });
+
   group('аналитика триала', () {
     test('успешный запуск отправляет trial_requested и trial_activated', () async {
       final expiresAt = DateTime.utc(2030, 1, 7);

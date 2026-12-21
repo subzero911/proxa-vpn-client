@@ -30,6 +30,11 @@ class TrialAlreadyUsed extends ApiError {
   const TrialAlreadyUsed();
 }
 
+/// Подписка неактивна (истекла или возвращена) при попытке подключения VPN.
+class SubscriptionInactive extends ApiError {
+  const SubscriptionInactive();
+}
+
 /// Сервер не смог создать платёж (ответ с ошибкой на `POST /payments/`).
 class PaymentCreationFailed extends ApiError {
   const PaymentCreationFailed();

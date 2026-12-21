@@ -39,6 +39,21 @@ class Subscription extends _$Subscription {
     await future;
   }
 
+  /// Проверяет актуальный статус перед подключением VPN.
+  /// При неактивной подписке обновляет состояние и возвращает false.
+  Future<bool> ensureActive() async {
+    try {
+      final status = await ref.read(apiClientProvider).status(ref.read(userIdProvider));
+      if (status.isActive) return true;
+    } on UserNotFound {
+      // состояние обновится через refresh ниже
+    } on UserBanned {
+      // состояние обновится через refresh ниже
+    }
+    await refresh();
+    return false;
+  }
+
   Future<void> startTrial() async {
     final analytics = ref.read(analyticsProvider);
     analytics.capture(AnalyticsEvents.trialRequested);

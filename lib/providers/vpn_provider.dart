@@ -5,6 +5,7 @@ import 'package:flutter_vless/flutter_vless.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/config.dart';
+import '../data/api/api_errors.dart';
 import '../domain/host_picker.dart';
 import '../domain/vpn_host.dart';
 import 'selected_host_provider.dart';
@@ -76,6 +77,9 @@ class Vpn extends _$Vpn {
 
   Future<void> connect(VpnHost host) async {
     await _initialized;
+    if (!await ref.read(subscriptionProvider.notifier).ensureActive()) {
+      throw const SubscriptionInactive();
+    }
     if (!await _vless.requestPermission()) return;
     state = state.copyWith(connection: VlessConnectionState.connecting, activeHost: host, duration: 0);
     await _vless.startVless(remark: host.remark, config: host.config);

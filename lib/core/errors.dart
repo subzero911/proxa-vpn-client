@@ -14,6 +14,7 @@ String errorText(Object error) => switch (error) {
   DeviceLimitReached() => 'Достигнут лимит устройств для этой подписки',
   UserBanned() => 'Аккаунт заблокирован',
   UserNotFound() => 'Подписка не найдена',
+  SubscriptionInactive() => 'Подписка неактивна. Оформите подписку',
   PaymentCreationFailed() => 'Не удалось создать платёж. Попробуйте позже',
   PaymentPageUnavailable() => 'Не удалось открыть страницу оплаты',
   PaymentCanceled() => 'Платёж был отменён',
