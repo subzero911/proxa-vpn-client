@@ -104,6 +104,12 @@ class _PowerButton extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
 
     final onPressed = enabled ? () => _toggleWithPrimer(context, ref) : null;
+    // Зелёный — только «подключено»; в покое кнопка нейтрально-серая.
+    final stateColor = vpn.isConnected
+        ? scheme.primary
+        : enabled
+        ? scheme.onSurfaceVariant
+        : scheme.outlineVariant;
     const icon = Icon(Icons.power_settings_new, size: 96);
 
     return SizedBox.square(
@@ -114,20 +120,15 @@ class _PowerButton extends ConsumerWidget {
           if (busy) CircularProgressIndicator(strokeWidth: 3, color: scheme.primary),
           Padding(
             padding: const .all(10),
-            child: vpn.isConnected
-                ? FilledButton(
-                    style: FilledButton.styleFrom(shape: const CircleBorder()),
-                    onPressed: onPressed,
-                    child: icon,
-                  )
-                : OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      shape: const CircleBorder(),
-                      side: BorderSide(color: enabled ? scheme.primary : scheme.outlineVariant, width: 2),
-                    ),
-                    onPressed: onPressed,
-                    child: icon,
-                  ),
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                shape: const CircleBorder(),
+                foregroundColor: stateColor,
+                side: BorderSide(color: stateColor, width: 2),
+              ),
+              onPressed: onPressed,
+              child: icon,
+            ),
           ),
         ],
       ),
