@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.proxa.vpn"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37 // нужно для permission_handler; дефолтная версия 36 не подходит
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
