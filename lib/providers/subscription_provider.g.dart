@@ -36,7 +36,7 @@ final class SubscriptionProvider
   Subscription create() => Subscription();
 }
 
-String _$subscriptionHash() => r'cfb03282754ac28f8d3b43769e8830a966cea335';
+String _$subscriptionHash() => r'49846c0b37c22a29ece7a086dc6c6f34de2408f2';
 
 /// Подписка пользователя и список хостов из панели.
 

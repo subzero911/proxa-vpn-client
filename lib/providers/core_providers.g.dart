@@ -145,17 +145,17 @@ final class DeviceIdentityProvider
 
 String _$deviceIdentityHash() => r'6cdaf413ea33183258a822da8a617cab84c3e60f';
 
-/// Аналитика приложения; в main заменяется на PostHog при заданном ключе.
+/// Аналитика приложения; в main заменяется на Amplitude при заданном ключе.
 
 @ProviderFor(analytics)
 final analyticsProvider = AnalyticsProvider._();
 
-/// Аналитика приложения; в main заменяется на PostHog при заданном ключе.
+/// Аналитика приложения; в main заменяется на Amplitude при заданном ключе.
 
 final class AnalyticsProvider
     extends $FunctionalProvider<Analytics, Analytics, Analytics>
     with $Provider<Analytics> {
-  /// Аналитика приложения; в main заменяется на PostHog при заданном ключе.
+  /// Аналитика приложения; в main заменяется на Amplitude при заданном ключе.
   AnalyticsProvider._()
     : super(
         from: null,

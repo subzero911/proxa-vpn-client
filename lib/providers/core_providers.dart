@@ -21,7 +21,7 @@ String userId(Ref ref) => throw UnimplementedError('userId переопреде�
 @Riverpod(keepAlive: true)
 DeviceIdentity deviceIdentity(Ref ref) => throw UnimplementedError('deviceIdentity переопределяется в main');
 
-/// Аналитика приложения; в main заменяется на PostHog при заданном ключе.
+/// Аналитика приложения; в main заменяется на Amplitude при заданном ключе.
 @Riverpod(keepAlive: true)
 Analytics analytics(Ref ref) => const NoopAnalytics();
 

@@ -18,8 +18,7 @@ String? apiBaseUrlError(String value) {
 abstract final class AppConfig {
   static const apiBaseUrl = String.fromEnvironment('API_BASE_URL');
   static const clientApiKey = String.fromEnvironment('CLIENT_API_KEY');
-  static const posthogApiKey = String.fromEnvironment('POSTHOG_API_KEY');
-  static const posthogHost = String.fromEnvironment('POSTHOG_HOST', defaultValue: 'https://eu.i.posthog.com');
+  static const amplitudeApiKey = String.fromEnvironment('AMPLITUDE_API_KEY');
 
   /// Показывать тестовый тариф (`test_*`) на экране оплаты; в бою выключено, как в боте.
   static const showTestPlan = bool.fromEnvironment('SHOW_TEST_PLAN');

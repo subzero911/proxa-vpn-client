@@ -43,7 +43,7 @@ final class VpnProvider extends $NotifierProvider<Vpn, VpnState> {
   }
 }
 
-String _$vpnHash() => r'96d635c792d68642dd33582a175ba77fb95b339a';
+String _$vpnHash() => r'ce4732fdab44ddf359ca844e167714e484126867';
 
 /// Управляет нативным VPN через flutter_vless.
 

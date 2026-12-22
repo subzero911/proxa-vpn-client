@@ -28,6 +28,7 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  amplitude_flutter: ^4.9.0
   android_id: ^1.0.0
   device_info_plus: ^13.3.0
   dio: ^5.11.1
@@ -41,7 +42,6 @@ dependencies:
   material_ui: ^1.1.0
   path: ^1.9.1
   path_provider: ^2.1.7
-  posthog_flutter: ^6.6.0
   retrofit: ^4.10.0
   riverpod_annotation: ^4.0.8
   sembast: ^3.10.3+1
