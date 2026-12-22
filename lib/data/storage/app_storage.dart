@@ -10,12 +10,14 @@ class AppStorage {
     required this.selectedHostId,
     required this.fallbackDeviceId,
     required this.vpnPrimerShown,
+    required this.notificationPrimerShown,
   });
 
   static const _onboardingKey = 'onboarding_done';
   static const _selectedHostKey = 'selected_host_id';
   static const _deviceIdKey = 'fallback_device_id';
   static const _vpnPrimerKey = 'vpn_primer_shown';
+  static const _notificationPrimerKey = 'notification_primer_shown';
   static final _store = StoreRef<String, Object?>.main();
 
   final Database _db;
@@ -23,6 +25,7 @@ class AppStorage {
   String? selectedHostId;
   String? fallbackDeviceId;
   bool vpnPrimerShown;
+  bool notificationPrimerShown;
 
   static Future<AppStorage> open() async {
     final dir = await getApplicationSupportDirectory();
@@ -33,6 +36,7 @@ class AppStorage {
       selectedHostId: await _store.record(_selectedHostKey).get(db) as String?,
       fallbackDeviceId: await _store.record(_deviceIdKey).get(db) as String?,
       vpnPrimerShown: await _store.record(_vpnPrimerKey).get(db) as bool? ?? false,
+      notificationPrimerShown: await _store.record(_notificationPrimerKey).get(db) as bool? ?? false,
     );
   }
 
@@ -44,6 +48,11 @@ class AppStorage {
   Future<void> setVpnPrimerShown() async {
     vpnPrimerShown = true;
     await _store.record(_vpnPrimerKey).put(_db, true);
+  }
+
+  Future<void> setNotificationPrimerShown() async {
+    notificationPrimerShown = true;
+    await _store.record(_notificationPrimerKey).put(_db, true);
   }
 
   Future<void> setSelectedHostId(String? id) async {

@@ -5,6 +5,7 @@ import '../core/config.dart';
 import '../data/analytics.dart';
 import '../data/api/api_client.dart';
 import '../data/device_id.dart';
+import '../data/notification_permission.dart';
 import '../data/storage/app_storage.dart';
 
 part 'core_providers.g.dart';
@@ -24,6 +25,9 @@ DeviceIdentity deviceIdentity(Ref ref) => throw UnimplementedError('deviceIdenti
 /// Аналитика приложения; в main заменяется на Amplitude при заданном ключе.
 @Riverpod(keepAlive: true)
 Analytics analytics(Ref ref) => const NoopAnalytics();
+
+@Riverpod(keepAlive: true)
+NotificationPermission notificationPermission(Ref ref) => const NotificationPermission();
 
 @Riverpod(keepAlive: true)
 Dio dio(Ref ref) {

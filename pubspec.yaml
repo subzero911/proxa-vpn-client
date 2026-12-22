@@ -41,6 +41,7 @@ dependencies:
   material_ui: ^1.1.0
   path: ^1.9.1
   path_provider: ^2.1.7
+  permission_handler: ^13.1.1
   retrofit: ^4.10.0
   riverpod_annotation: ^4.0.8
   sembast: ^3.10.3+1

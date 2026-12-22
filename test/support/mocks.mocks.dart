@@ -15,6 +15,7 @@ import 'package:proxa_vpn_mobile/data/api/api_client.dart' as _i6;
 import 'package:proxa_vpn_mobile/data/api/models/payment_models.dart' as _i3;
 import 'package:proxa_vpn_mobile/data/api/models/subscription_models.dart'
     as _i2;
+import 'package:proxa_vpn_mobile/data/notification_permission.dart' as _i10;
 import 'package:proxa_vpn_mobile/data/storage/app_storage.dart' as _i9;
 
 // ignore_for_file: type=lint
@@ -179,6 +180,13 @@ class MockAppStorage extends _i1.Mock implements _i9.AppStorage {
   ) as bool);
 
   @override
+  bool get notificationPrimerShown => (super.noSuchMethod(
+    Invocation.getter(#notificationPrimerShown),
+    returnValue: false,
+    returnValueForMissingStub: false,
+  ) as bool);
+
+  @override
   set onboardingDone(bool? value) => super.noSuchMethod(
     Invocation.setter(#onboardingDone, value),
     returnValueForMissingStub: null,
@@ -203,6 +211,12 @@ class MockAppStorage extends _i1.Mock implements _i9.AppStorage {
   );
 
   @override
+  set notificationPrimerShown(bool? value) => super.noSuchMethod(
+    Invocation.setter(#notificationPrimerShown, value),
+    returnValueForMissingStub: null,
+  );
+
+  @override
   _i7.Future<void> setOnboardingDone() => (super.noSuchMethod(
     Invocation.method(#setOnboardingDone, []),
     returnValue: _i7.Future<void>.value(),
@@ -217,6 +231,13 @@ class MockAppStorage extends _i1.Mock implements _i9.AppStorage {
   ) as _i7.Future<void>);
 
   @override
+  _i7.Future<void> setNotificationPrimerShown() => (super.noSuchMethod(
+    Invocation.method(#setNotificationPrimerShown, []),
+    returnValue: _i7.Future<void>.value(),
+    returnValueForMissingStub: _i7.Future<void>.value(),
+  ) as _i7.Future<void>);
+
+  @override
   _i7.Future<void> setSelectedHostId(String? id) => (super.noSuchMethod(
     Invocation.method(#setSelectedHostId, [id]),
     returnValue: _i7.Future<void>.value(),
@@ -226,6 +247,26 @@ class MockAppStorage extends _i1.Mock implements _i9.AppStorage {
   @override
   _i7.Future<void> setFallbackDeviceId(String? id) => (super.noSuchMethod(
     Invocation.method(#setFallbackDeviceId, [id]),
+    returnValue: _i7.Future<void>.value(),
+    returnValueForMissingStub: _i7.Future<void>.value(),
+  ) as _i7.Future<void>);
+}
+
+/// A class which mocks [NotificationPermission].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockNotificationPermission extends _i1.Mock
+    implements _i10.NotificationPermission {
+  @override
+  _i7.Future<bool> get needsRequest => (super.noSuchMethod(
+    Invocation.getter(#needsRequest),
+    returnValue: _i7.Future<bool>.value(false),
+    returnValueForMissingStub: _i7.Future<bool>.value(false),
+  ) as _i7.Future<bool>);
+
+  @override
+  _i7.Future<void> request() => (super.noSuchMethod(
+    Invocation.method(#request, []),
     returnValue: _i7.Future<void>.value(),
     returnValueForMissingStub: _i7.Future<void>.value(),
   ) as _i7.Future<void>);

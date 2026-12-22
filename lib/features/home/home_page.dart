@@ -65,28 +65,58 @@ class HomePage extends StatelessWidget {
   );
 }
 
-/// ВКЛ/ВЫКЛ с одноразовым пояснением системного запроса разрешения перед первым подключением.
+/// ВКЛ/ВЫКЛ; перед первым подключением показывает пояснения к системным запросам: сначала уведомления, затем VPN.
 Future<void> _toggleWithPrimer(BuildContext context, WidgetRef ref) async {
-  final storage = ref.read(appStorageProvider);
-  if (!storage.vpnPrimerShown) {
-    final confirmed = await showDialog<bool>(context: context, builder: (_) => const _VpnPrimerDialog());
-    if (confirmed != true || !context.mounted) return;
-    await storage.setVpnPrimerShown();
+  if (!ref.read(vpnProvider).isOn) {
+    final storage = ref.read(appStorageProvider);
+    final notifications = ref.read(notificationPermissionProvider);
+
+    if (!storage.notificationPrimerShown && await notifications.needsRequest) {
+      if (!context.mounted) return;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (_) => const _PrimerDialog(
+          title: 'Уведомления',
+          text:
+              'Сейчас система спросит разрешение на уведомления. Нажмите «Разрешить»: '
+              'уведомление в шторке нужно, чтобы Android не отключал VPN в фоне.',
+        ),
+      );
+      if (confirmed != true) return;
+      await storage.setNotificationPrimerShown();
+      await notifications.request();
+    }
+
+    if (!storage.vpnPrimerShown) {
+      if (!context.mounted) return;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (_) => const _PrimerDialog(
+          title: 'Разрешение VPN',
+          text:
+              'Сейчас система спросит разрешение на создание VPN-подключения. '
+              'Это нужно для работы туннеля — мы не читаем ваш трафик.',
+        ),
+      );
+      if (confirmed != true) return;
+      await storage.setVpnPrimerShown();
+    }
   }
+  if (!context.mounted) return;
   await runMutation(toggleVpnMutation, ref, (tsx) => tsx.get(vpnProvider.notifier).toggle());
 }
 
-/// Одноразовое пояснение перед системным диалогом VPN-разрешения.
-class _VpnPrimerDialog extends StatelessWidget {
-  const _VpnPrimerDialog();
+/// Одноразовое пояснение перед системным запросом разрешения.
+class _PrimerDialog extends StatelessWidget {
+  const _PrimerDialog({required this.title, required this.text});
+
+  final String title;
+  final String text;
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Разрешение VPN'),
-    content: const Text(
-      'Сейчас система спросит разрешение на создание VPN-подключения. '
-      'Это нужно для работы туннеля — мы не читаем ваш трафик.',
-    ),
+    title: Text(title),
+    content: Text(text),
     actions: [FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Продолжить'))],
   );
 }
