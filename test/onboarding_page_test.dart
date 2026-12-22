@@ -21,7 +21,7 @@ class _FakeOnboardingDone extends OnboardingDone {
 }
 
 void main() {
-  testWidgets('пропуск онбординга отправляет onboarding_completed', (tester) async {
+  testWidgets('кнопка «Продолжить» завершает онбординг и шлёт onboarding_completed', (tester) async {
     final analytics = MockAnalytics();
     final onboarding = _FakeOnboardingDone();
     final router = GoRouter(
@@ -47,11 +47,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Пропустить'));
+    expect(find.textContaining('Пользовательским соглашением', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Политикой конфиденциальности', findRichText: true), findsOneWidget);
+
+    await tester.tap(find.text('Продолжить'));
     await tester.pumpAndSettle();
 
     expect(onboarding.state, isTrue);
-    expect(verifyAnalyticsEventProperties(analytics, AnalyticsEvents.onboardingCompleted), {'skipped': true});
+    verifyAnalyticsEvent(analytics, AnalyticsEvents.onboardingCompleted);
     expect(find.text('home'), findsOneWidget);
   });
 }

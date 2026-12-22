@@ -9,6 +9,7 @@ import '../../app/theme.dart';
 import '../../core/errors.dart';
 import '../../core/format.dart';
 import '../../domain/subscription_state.dart';
+import '../../providers/core_providers.dart';
 import '../../providers/selected_host_provider.dart';
 import '../../providers/subscription_provider.dart';
 import '../../providers/vpn_provider.dart';
@@ -64,6 +65,32 @@ class HomePage extends StatelessWidget {
   );
 }
 
+/// ВКЛ/ВЫКЛ с одноразовым пояснением системного запроса разрешения перед первым подключением.
+Future<void> _toggleWithPrimer(BuildContext context, WidgetRef ref) async {
+  final storage = ref.read(appStorageProvider);
+  if (!storage.vpnPrimerShown) {
+    final confirmed = await showDialog<bool>(context: context, builder: (_) => const _VpnPrimerDialog());
+    if (confirmed != true || !context.mounted) return;
+    await storage.setVpnPrimerShown();
+  }
+  await runMutation(toggleVpnMutation, ref, (tsx) => tsx.get(vpnProvider.notifier).toggle());
+}
+
+/// Одноразовое пояснение перед системным диалогом VPN-разрешения.
+class _VpnPrimerDialog extends StatelessWidget {
+  const _VpnPrimerDialog();
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Разрешение VPN'),
+    content: const Text(
+      'Сейчас система спросит разрешение на создание VPN-подключения. '
+      'Это нужно для работы туннеля — мы не читаем ваш трафик.',
+    ),
+    actions: [FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Продолжить'))],
+  );
+}
+
 /// Большая круглая кнопка ВКЛ/ВЫКЛ.
 class _PowerButton extends ConsumerWidget {
   const _PowerButton();
@@ -76,9 +103,7 @@ class _PowerButton extends ConsumerWidget {
     final enabled = (hasHosts || vpn.isOn) && !busy;
     final scheme = Theme.of(context).colorScheme;
 
-    final onPressed = enabled
-        ? () => runMutation(toggleVpnMutation, ref, (tsx) => tsx.get(vpnProvider.notifier).toggle())
-        : null;
+    final onPressed = enabled ? () => _toggleWithPrimer(context, ref) : null;
     const icon = Icon(Icons.power_settings_new, size: 96);
 
     return SizedBox.square(

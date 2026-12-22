@@ -15,6 +15,7 @@ import 'package:proxa_vpn_mobile/data/api/api_client.dart' as _i6;
 import 'package:proxa_vpn_mobile/data/api/models/payment_models.dart' as _i3;
 import 'package:proxa_vpn_mobile/data/api/models/subscription_models.dart'
     as _i2;
+import 'package:proxa_vpn_mobile/data/storage/app_storage.dart' as _i9;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -157,4 +158,75 @@ class MockApiClient extends _i1.Mock implements _i6.ApiClient {
       ),
     ),
   ) as _i7.Future<String>);
+}
+
+/// A class which mocks [AppStorage].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockAppStorage extends _i1.Mock implements _i9.AppStorage {
+  @override
+  bool get onboardingDone => (super.noSuchMethod(
+    Invocation.getter(#onboardingDone),
+    returnValue: false,
+    returnValueForMissingStub: false,
+  ) as bool);
+
+  @override
+  bool get vpnPrimerShown => (super.noSuchMethod(
+    Invocation.getter(#vpnPrimerShown),
+    returnValue: false,
+    returnValueForMissingStub: false,
+  ) as bool);
+
+  @override
+  set onboardingDone(bool? value) => super.noSuchMethod(
+    Invocation.setter(#onboardingDone, value),
+    returnValueForMissingStub: null,
+  );
+
+  @override
+  set selectedHostId(String? value) => super.noSuchMethod(
+    Invocation.setter(#selectedHostId, value),
+    returnValueForMissingStub: null,
+  );
+
+  @override
+  set fallbackDeviceId(String? value) => super.noSuchMethod(
+    Invocation.setter(#fallbackDeviceId, value),
+    returnValueForMissingStub: null,
+  );
+
+  @override
+  set vpnPrimerShown(bool? value) => super.noSuchMethod(
+    Invocation.setter(#vpnPrimerShown, value),
+    returnValueForMissingStub: null,
+  );
+
+  @override
+  _i7.Future<void> setOnboardingDone() => (super.noSuchMethod(
+    Invocation.method(#setOnboardingDone, []),
+    returnValue: _i7.Future<void>.value(),
+    returnValueForMissingStub: _i7.Future<void>.value(),
+  ) as _i7.Future<void>);
+
+  @override
+  _i7.Future<void> setVpnPrimerShown() => (super.noSuchMethod(
+    Invocation.method(#setVpnPrimerShown, []),
+    returnValue: _i7.Future<void>.value(),
+    returnValueForMissingStub: _i7.Future<void>.value(),
+  ) as _i7.Future<void>);
+
+  @override
+  _i7.Future<void> setSelectedHostId(String? id) => (super.noSuchMethod(
+    Invocation.method(#setSelectedHostId, [id]),
+    returnValue: _i7.Future<void>.value(),
+    returnValueForMissingStub: _i7.Future<void>.value(),
+  ) as _i7.Future<void>);
+
+  @override
+  _i7.Future<void> setFallbackDeviceId(String? id) => (super.noSuchMethod(
+    Invocation.method(#setFallbackDeviceId, [id]),
+    returnValue: _i7.Future<void>.value(),
+    returnValueForMissingStub: _i7.Future<void>.value(),
+  ) as _i7.Future<void>);
 }
