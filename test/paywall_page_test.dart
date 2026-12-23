@@ -121,6 +121,16 @@ void main() {
     verify(env.api.plans()).called(2);
   });
 
+  testWidgets('pull-to-refresh обновляет тарифы', (tester) async {
+    final env = _env();
+    await _openPaywall(tester, env);
+
+    await tester.fling(find.text('Полный доступ'), const Offset(0, 300), 1000);
+    await tester.pumpAndSettle();
+
+    verify(env.api.plans()).called(2);
+  });
+
   testWidgets('«Купить» создаёт платёж, открывает страницу оплаты и показывает ожидание', (tester) async {
     final env = _env();
     await _openPaywall(tester, env);
