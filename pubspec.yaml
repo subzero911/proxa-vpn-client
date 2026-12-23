@@ -66,6 +66,7 @@ dev_dependencies:
   json_serializable: ^6.15.2
   retrofit_generator: ^10.3.4
   mockito: ^5.9.1
+  flutter_native_splash: ^2.4.8
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -113,9 +114,19 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/icon/icon.png"
+  image_path_ios: "assets/icon/icon_circle.png"
   remove_alpha_ios: true
   background_color_ios: "#FFFFFF"
   adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
-  adaptive_icon_foreground_inset: 0
+  adaptive_icon_foreground: "assets/icon/icon_circle.png"
+  adaptive_icon_foreground_inset: 20
   adaptive_icon_monochrome: "assets/icon/icon_monochrome.png"
+
+flutter_native_splash:
+  color: "#0B0D0C"
+  image: assets/icon/splash.png
+  android: true
+  ios: true
+  android_12:
+    color: "#0B0D0C"
+    image: assets/icon/splash.png
