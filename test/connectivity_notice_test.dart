@@ -1,0 +1,62 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:proxa_vpn_mobile/app/connectivity_notice.dart';
+import 'package:proxa_vpn_mobile/providers/connectivity_provider.dart';
+
+void main() {
+  for (final initialStatus in InternetStatus.values) {
+    testWidgets('connectivity notice starting $initialStatus', (tester) async {
+      final statuses = StreamController<InternetStatus>();
+      addTearDown(statuses.close);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            connectivityProvider.overrideWith((_) => statuses.stream),
+          ],
+          child: MaterialApp(
+            builder: (_, child) => ConnectivityNotice(child: child!),
+            home: const Scaffold(body: Text('Экран')),
+          ),
+        ),
+      );
+
+      final offline = find.text('Нет подключения к интернету');
+      final restored = find.text('Интернет восстановлен');
+      final page = tester.element(find.text('Экран'));
+      expect(offline, findsNothing);
+      expect(restored, findsNothing);
+
+      statuses.add(initialStatus);
+      await tester.pumpAndSettle();
+      expect(restored, findsNothing);
+      if (initialStatus == InternetStatus.connected) {
+        expect(offline, findsNothing);
+        statuses.add(InternetStatus.disconnected);
+        await tester.pumpAndSettle();
+      }
+
+      expect(offline, findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+      expect(offline, findsOneWidget);
+      expect(tester.element(find.text('Экран')), same(page));
+
+      statuses.add(InternetStatus.connected);
+      await tester.pumpAndSettle();
+      expect(offline, findsNothing);
+      expect(restored, findsOneWidget);
+      expect(
+        tester.widget<SnackBar>(find.byType(SnackBar)).backgroundColor,
+        const Color(0xFF1B5E20),
+      );
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(restored, findsNothing);
+    });
+  }
+}
