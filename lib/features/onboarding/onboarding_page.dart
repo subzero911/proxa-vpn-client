@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../data/analytics.dart';
+import '../../gen/assets.gen.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/onboarding_provider.dart';
 
@@ -39,7 +40,7 @@ class OnboardingPage extends ConsumerWidget {
                 child: Column(
                   children: [
                     const Spacer(),
-                    Icon(Icons.lock_outline, size: 96, color: scheme.primary),
+                    Assets.onboarding.proxa1Privacy.image(height: 160),
                     const SizedBox(height: 24),
                     Text('/* PROXA VPN */', style: mono(textTheme.headlineSmall)?.copyWith(color: scheme.primary)),
                     const Spacer(),
