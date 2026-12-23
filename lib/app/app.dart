@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../providers/vpn_provider.dart';
+import 'connectivity_notice.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -17,6 +18,7 @@ class ProxaApp extends ConsumerWidget {
       darkTheme: appTheme,
       themeMode: .dark,
       routerConfig: ref.watch(routerProvider),
+      builder: (_, child) => ConnectivityNotice(child: child!),
     ),
   );
 }
