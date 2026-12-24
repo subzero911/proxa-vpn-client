@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../providers/paywall_provider.dart';
 import '../providers/vpn_provider.dart';
 import 'connectivity_notice.dart';
 import 'router.dart';
@@ -23,7 +24,7 @@ class ProxaApp extends ConsumerWidget {
   );
 }
 
-/// Сразу поднимает VPN-провайдер, чтобы получить статус уже запущенного туннеля.
+/// При запуске загружает тарифы и получает статус уже запущенного туннеля.
 class _EagerInitialization extends ConsumerWidget {
   const _EagerInitialization({required this.child});
 
@@ -32,6 +33,7 @@ class _EagerInitialization extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(vpnProvider.select((s) => s.connection));
+    ref.watch(paymentPlansProvider);
     return child;
   }
 }

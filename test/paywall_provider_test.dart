@@ -73,6 +73,20 @@ void main() {
 
       expect(plans.map((p) => p.key), ['7d', '30d', '365d']);
     });
+
+    test('сохраняются после закрытия и повторного открытия экрана', () async {
+      final api = mockPaymentApi(plansResult: const [_plan]);
+      final container = _setup(api).container;
+      final subscription = container.listen(paymentPlansProvider, (_, _) {});
+      final plans = await container.read(paymentPlansProvider.future);
+
+      subscription.close();
+      await container.pump();
+
+      container.listen(paymentPlansProvider, (_, _) {});
+      expect(await container.read(paymentPlansProvider.future), same(plans));
+      verify(api.plans()).called(1);
+    });
   });
 
   group('покупка', () {
