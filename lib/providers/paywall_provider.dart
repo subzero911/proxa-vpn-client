@@ -115,7 +115,7 @@ class PendingPayment extends _$PendingPayment {
 }
 
 /// Тарифы с сервера для экрана оплаты.
-@Riverpod(retry: noRetry)
+@Riverpod(keepAlive: true, retry: noRetry)
 Future<List<PaymentPlan>> paymentPlans(Ref ref) async {
   final plans = await ref.watch(apiClientProvider).plans();
   return visiblePlans(plans, showTest: AppConfig.showTestPlan);

@@ -178,7 +178,7 @@ final class PaymentPlansProvider
         argument: null,
         retry: noRetry,
         name: r'paymentPlansProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -198,7 +198,7 @@ final class PaymentPlansProvider
   }
 }
 
-String _$paymentPlansHash() => r'1f8d89ef1501fb5eb07d9b993904747a49ad9212';
+String _$paymentPlansHash() => r'ff3fb880ee57da04c9f927825a7254a8ba8793d5';
 
 /// Статус платежа раз в [PaymentPolling.statusInterval], пока он не завершится.
 /// Сетевые сбои считаются «ещё не оплачен»; если лимит попыток исчерпан — [PaymentTimeout].
