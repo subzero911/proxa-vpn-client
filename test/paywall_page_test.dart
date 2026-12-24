@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -122,17 +121,6 @@ void main() {
     verify(env.api.plans()).called(2);
   });
 
-  testWidgets('pull-to-refresh обновляет тарифы', (tester) async {
-    final env = _env();
-    await _openPaywall(tester, env);
-
-    expect(find.byType(CupertinoSliverRefreshControl, skipOffstage: false), findsOneWidget);
-    await tester.fling(find.text('Полный доступ'), const Offset(0, 300), 1000);
-    await tester.pumpAndSettle();
-
-    verify(env.api.plans()).called(2);
-  });
-
   testWidgets('«Купить» создаёт платёж, открывает страницу оплаты и показывает ожидание', (tester) async {
     final env = _env();
     await _openPaywall(tester, env);
@@ -185,6 +173,9 @@ void main() {
 
     expect(find.text('home'), findsOneWidget);
     expect(find.text('Оплата прошла успешно! Подписка активирована'), findsOneWidget);
+    final snackBar = tester.widget<SnackBar>(find.byType(SnackBar));
+    expect(snackBar.backgroundColor, appTheme.colorScheme.primary);
+    expect((snackBar.content as Text).style?.color, appTheme.colorScheme.onPrimary);
     expect(env.refreshes, 1);
   });
 

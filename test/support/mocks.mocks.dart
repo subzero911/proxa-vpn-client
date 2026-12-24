@@ -180,13 +180,6 @@ class MockAppStorage extends _i1.Mock implements _i9.AppStorage {
   ) as bool);
 
   @override
-  bool get notificationPrimerShown => (super.noSuchMethod(
-    Invocation.getter(#notificationPrimerShown),
-    returnValue: false,
-    returnValueForMissingStub: false,
-  ) as bool);
-
-  @override
   set onboardingDone(bool? value) => super.noSuchMethod(
     Invocation.setter(#onboardingDone, value),
     returnValueForMissingStub: null,
@@ -211,12 +204,6 @@ class MockAppStorage extends _i1.Mock implements _i9.AppStorage {
   );
 
   @override
-  set notificationPrimerShown(bool? value) => super.noSuchMethod(
-    Invocation.setter(#notificationPrimerShown, value),
-    returnValueForMissingStub: null,
-  );
-
-  @override
   _i7.Future<void> setOnboardingDone() => (super.noSuchMethod(
     Invocation.method(#setOnboardingDone, []),
     returnValue: _i7.Future<void>.value(),
@@ -226,13 +213,6 @@ class MockAppStorage extends _i1.Mock implements _i9.AppStorage {
   @override
   _i7.Future<void> setVpnPrimerShown() => (super.noSuchMethod(
     Invocation.method(#setVpnPrimerShown, []),
-    returnValue: _i7.Future<void>.value(),
-    returnValueForMissingStub: _i7.Future<void>.value(),
-  ) as _i7.Future<void>);
-
-  @override
-  _i7.Future<void> setNotificationPrimerShown() => (super.noSuchMethod(
-    Invocation.method(#setNotificationPrimerShown, []),
     returnValue: _i7.Future<void>.value(),
     returnValueForMissingStub: _i7.Future<void>.value(),
   ) as _i7.Future<void>);

@@ -37,7 +37,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
       switch (next) {
         case MutationSuccess(value: true):
           ref.read(pendingPaymentProvider.notifier).clear();
-          _showMessage(context, 'Оплата прошла успешно! Подписка активирована');
+          _showMessage(context, 'Оплата прошла успешно! Подписка активирована', positive: true);
           context.pop();
         case MutationError():
           // Текст ошибки покажет MutationErrorListener; возвращаемся к списку тарифов.
@@ -48,7 +48,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
     });
     ref.listen(checkSubscriptionMutation, (_, next) {
       if (next case MutationSuccess(:final value)) {
-        _showMessage(context, value ? 'Подписка активна' : 'Активной подписки пока нет');
+        _showMessage(context, value ? 'Подписка активна' : 'Активной подписки пока нет', positive: value);
         if (value) context.pop();
       }
     });
@@ -93,9 +93,9 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
   }
 }
 
-void _showMessage(BuildContext context, String text) => ScaffoldMessenger.of(context)
+void _showMessage(BuildContext context, String text, {bool positive = false}) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
-  ..showSnackBar(SnackBar(content: Text(text)));
+  ..showSnackBar(positive ? positiveSnackBar(context, text) : SnackBar(content: Text(text)));
 
 class _PlanCard extends ConsumerWidget {
   const _PlanCard({required this.plan});

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:proxa_vpn_mobile/app/connectivity_notice.dart';
+import 'package:proxa_vpn_mobile/app/theme.dart';
 import 'package:proxa_vpn_mobile/providers/connectivity_provider.dart';
 
 void main() {
@@ -19,6 +20,7 @@ void main() {
             connectivityProvider.overrideWith((_) => statuses.stream),
           ],
           child: MaterialApp(
+            theme: appTheme,
             builder: (_, child) => ConnectivityNotice(child: child!),
             home: const Scaffold(body: Text('Экран')),
           ),
@@ -49,10 +51,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(offline, findsNothing);
       expect(restored, findsOneWidget);
-      expect(
-        tester.widget<SnackBar>(find.byType(SnackBar)).backgroundColor,
-        const Color(0xFF1B5E20),
-      );
+      final snackBar = tester.widget<SnackBar>(find.byType(SnackBar));
+      expect(snackBar.backgroundColor, appTheme.colorScheme.primary);
+      expect((snackBar.content as Text).style?.color, appTheme.colorScheme.onPrimary);
 
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
