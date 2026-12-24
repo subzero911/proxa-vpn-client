@@ -15,15 +15,33 @@ import '../../providers/subscription_provider.dart';
 import '../../providers/vpn_provider.dart';
 import '../common/mutation_error_listener.dart';
 
+abstract final class HomeKeys {
+  static const powerButton = ValueKey('home_power_button');
+  static const retrySubscription = ValueKey('home_retry_subscription');
+  static const startTrial = ValueKey('home_start_trial');
+  static const openPaywall = ValueKey('home_open_paywall');
+  static const noSubscription = ValueKey('home_no_subscription');
+  static const trialExpired = ValueKey('home_trial_expired');
+  static const vpnPrimerDialog = ValueKey('home_vpn_primer_dialog');
+  static const vpnPrimerContinue = ValueKey('home_vpn_primer_continue');
+}
+
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
   @override
   Widget build(BuildContext context) => MutationErrorListener(
-    mutations: [toggleVpnMutation, startTrialMutation, retrySubscriptionMutation],
+    mutations: [
+      toggleVpnMutation,
+      startTrialMutation,
+      retrySubscriptionMutation,
+    ],
     child: Scaffold(
       appBar: AppBar(
-        title: Text('/* PROXA VPN */', style: mono(Theme.of(context).textTheme.titleLarge)),
+        title: Text(
+          '/* PROXA VPN */',
+          style: mono(Theme.of(context).textTheme.titleLarge),
+        ),
         actions: [
           IconButton(
             tooltip: 'Серверы',
@@ -65,27 +83,10 @@ class HomePage extends StatelessWidget {
   );
 }
 
-/// ВКЛ/ВЫКЛ; перед первым подключением показывает пояснения к системным запросам: сначала уведомления, затем VPN.
+/// ВКЛ/ВЫКЛ; перед первым подключением показывает пояснение к системному запросу VPN.
 Future<void> _toggleWithPrimer(BuildContext context, WidgetRef ref) async {
   if (!ref.read(vpnProvider).isOn) {
     final storage = ref.read(appStorageProvider);
-    final notifications = ref.read(notificationPermissionProvider);
-
-    if (!storage.notificationPrimerShown && await notifications.needsRequest) {
-      if (!context.mounted) return;
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (_) => const _PrimerDialog(
-          title: 'Уведомления',
-          text:
-              'Сейчас система спросит разрешение на уведомления. Нажмите «Разрешить»: '
-              'уведомление в шторке нужно, чтобы Android не отключал VPN в фоне.',
-        ),
-      );
-      if (confirmed != true) return;
-      await storage.setNotificationPrimerShown();
-      await notifications.request();
-    }
 
     if (!storage.vpnPrimerShown) {
       if (!context.mounted) return;
@@ -103,7 +104,11 @@ Future<void> _toggleWithPrimer(BuildContext context, WidgetRef ref) async {
     }
   }
   if (!context.mounted) return;
-  await runMutation(toggleVpnMutation, ref, (tsx) => tsx.get(vpnProvider.notifier).toggle());
+  await runMutation(
+    toggleVpnMutation,
+    ref,
+    (tsx) => tsx.get(vpnProvider.notifier).toggle(),
+  );
 }
 
 /// Одноразовое пояснение перед системным запросом разрешения.
@@ -115,9 +120,16 @@ class _PrimerDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    key: HomeKeys.vpnPrimerDialog,
     title: Text(title),
     content: Text(text),
-    actions: [FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Продолжить'))],
+    actions: [
+      FilledButton(
+        key: HomeKeys.vpnPrimerContinue,
+        onPressed: () => Navigator.of(context).pop(true),
+        child: const Text('Продолжить'),
+      ),
+    ],
   );
 }
 
@@ -128,7 +140,9 @@ class _PowerButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vpn = ref.watch(vpnProvider);
-    final hasHosts = ref.watch(subscriptionProvider.select((s) => s.value?.hosts.isNotEmpty ?? false));
+    final hasHosts = ref.watch(
+      subscriptionProvider.select((s) => s.value?.hosts.isNotEmpty ?? false),
+    );
     final busy = vpn.isBusy || ref.watch(toggleVpnMutation) is MutationPending;
     final enabled = (hasHosts || vpn.isOn) && !busy;
     final scheme = Theme.of(context).colorScheme;
@@ -147,10 +161,12 @@ class _PowerButton extends ConsumerWidget {
       child: Stack(
         fit: .expand,
         children: [
-          if (busy) CircularProgressIndicator(strokeWidth: 3, color: scheme.primary),
+          if (busy)
+            CircularProgressIndicator(strokeWidth: 3, color: scheme.primary),
           Padding(
             padding: const .all(10),
             child: OutlinedButton(
+              key: HomeKeys.powerButton,
               style: OutlinedButton.styleFrom(
                 shape: const CircleBorder(),
                 foregroundColor: stateColor,
@@ -174,7 +190,9 @@ class _StatusLine extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final vpn = ref.watch(vpnProvider);
     final selectedId = ref.watch(selectedHostProvider);
-    final hosts = ref.watch(subscriptionProvider.select((s) => s.value?.hosts ?? const []));
+    final hosts = ref.watch(
+      subscriptionProvider.select((s) => s.value?.hosts ?? const []),
+    );
     final selected = hosts.where((h) => h.id == selectedId).firstOrNull;
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
@@ -183,7 +201,8 @@ class _StatusLine extends ConsumerWidget {
       VlessConnectionState.connected => '[ CONNECTED ]',
       VlessConnectionState.connecting => '[ CONNECTING... ]',
       VlessConnectionState.disconnecting => '[ DISCONNECTING... ]',
-      VlessConnectionState.disconnected || VlessConnectionState.unknown => '[ DISCONNECTED ]',
+      VlessConnectionState.disconnected ||
+      VlessConnectionState.unknown => '[ DISCONNECTED ]',
     };
     final host = vpn.isOn ? vpn.activeHost?.remark : selected?.remark ?? 'авто';
 
@@ -192,14 +211,16 @@ class _StatusLine extends ConsumerWidget {
       children: [
         Text(
           status,
-          style: mono(textTheme.titleMedium)
-              ?.copyWith(color: vpn.isConnected ? scheme.primary : scheme.onSurfaceVariant),
+          style: mono(textTheme.titleMedium)?.copyWith(
+            color: vpn.isConnected ? scheme.primary : scheme.onSurfaceVariant,
+          ),
         ),
         if (host != null) Text('> $host', style: mono(textTheme.bodyMedium)),
         if (vpn.isConnected)
           Text(
             formatDuration(vpn.duration),
-            style: mono(textTheme.bodySmall)?.copyWith(color: scheme.onSurfaceVariant),
+            style: mono(textTheme.bodySmall)
+                ?.copyWith(color: scheme.onSurfaceVariant),
           ),
       ],
     );
@@ -216,14 +237,20 @@ class _SubscriptionPanel extends ConsumerWidget {
 
     return switch (ref.watch(subscriptionProvider)) {
       AsyncValue(value: Active(:final expiresAt)) => Text(
-        expiresAt == null ? 'подписка активна' : 'подписка до ${formatDate(expiresAt)}',
+        expiresAt == null
+            ? 'подписка активна'
+            : 'подписка до ${formatDate(expiresAt)}',
         style: textStyle,
       ),
       AsyncValue(value: NoUser()) => const _NoSubscriptionCard(),
       AsyncValue(value: Expired(:final trial)) => _NoSubscriptionCard(
-        trialUsed: trial != null && !trial.isActive && trial.trialEndsAt != null,
+        trialUsed:
+            trial != null && !trial.isActive && trial.trialEndsAt != null,
       ),
-      AsyncValue(value: Banned()) => Text('аккаунт заблокирован', style: textStyle),
+      AsyncValue(value: Banned()) => Text(
+        'аккаунт заблокирован',
+        style: textStyle,
+      ),
       AsyncError(:final error) => _ErrorCard(message: errorText(error)),
       _ => const LinearProgressIndicator(),
     };
@@ -249,21 +276,26 @@ class _NoSubscriptionCard extends ConsumerWidget {
           crossAxisAlignment: .stretch,
           children: [
             Text(
+              key: trialUsed ? HomeKeys.trialExpired : HomeKeys.noSubscription,
               trialUsed ? 'Пробный период закончился' : 'Нет активной подписки',
               textAlign: .center,
             ),
             if (!trialUsed)
               FilledButton.tonal(
+                key: HomeKeys.startTrial,
                 onPressed: trialPending
                     ? null
-                    : () => runMutation(
-                        startTrialMutation,
-                        ref,
-                        (tsx) => tsx.get(subscriptionProvider.notifier).startTrial(),
-                      ),
-                child: Text(trialPending ? 'Запуск...' : 'Начать пробный период'),
+                    : () => context.push(Routes.trial),
+                child: Text(
+                  trialPending ? 'Запуск...' : 'Начать пробный период',
+                ),
               ),
-            FilledButton(onPressed: () => context.push(Routes.paywall), child: const Text('Оформить подписку')),
+            if (!trialPending)
+              FilledButton(
+                key: HomeKeys.openPaywall,
+                onPressed: () => context.push(Routes.paywall),
+                child: const Text('Оформить подписку'),
+              ),
           ],
         ),
       ),
@@ -288,6 +320,7 @@ class _ErrorCard extends ConsumerWidget {
           style: TextStyle(color: Theme.of(context).colorScheme.error),
         ),
         TextButton.icon(
+          key: HomeKeys.retrySubscription,
           onPressed: pending
               ? null
               : () => runMutation(
@@ -296,7 +329,10 @@ class _ErrorCard extends ConsumerWidget {
                   (tsx) => tsx.get(subscriptionProvider.notifier).refresh(),
                 ),
           icon: pending
-              ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const SizedBox.square(
+                  dimension: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
               : const Icon(Icons.refresh),
           label: Text(pending ? 'Проверяем…' : 'Повторить'),
         ),

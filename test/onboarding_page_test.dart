@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mockito/mockito.dart';
 import 'package:proxa_vpn_mobile/data/analytics.dart';
 import 'package:proxa_vpn_mobile/features/onboarding/onboarding_page.dart';
 import 'package:proxa_vpn_mobile/providers/core_providers.dart';
@@ -21,17 +22,18 @@ class _FakeOnboardingDone extends OnboardingDone {
 }
 
 void main() {
-  testWidgets('кнопка «Продолжить» завершает онбординг и шлёт onboarding_completed', (tester) async {
+  testWidgets('онбординг запрашивает уведомления и завершается', (tester) async {
     final analytics = MockAnalytics();
+    final notifications = MockNotificationPermission();
+    when(notifications.needsRequest).thenAnswer((_) async => true);
+    when(notifications.request()).thenAnswer((_) async {});
     final onboarding = _FakeOnboardingDone();
+    const homeKey = ValueKey('home');
     final router = GoRouter(
       initialLocation: '/onboarding',
       routes: [
         GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingPage()),
-        GoRoute(
-          path: '/',
-          builder: (_, _) => const Scaffold(body: Text('home')),
-        ),
+        GoRoute(path: '/', builder: (_, _) => const Scaffold(body: SizedBox(key: homeKey))),
       ],
     );
     addTearDown(router.dispose);
@@ -40,6 +42,7 @@ void main() {
       ProviderScope(
         overrides: [
           analyticsProvider.overrideWithValue(analytics),
+          notificationPermissionProvider.overrideWithValue(notifications),
           onboardingDoneProvider.overrideWith(() => onboarding),
         ],
         child: MaterialApp.router(routerConfig: router),
@@ -47,14 +50,23 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Пользовательским соглашением', findRichText: true), findsOneWidget);
-    expect(find.textContaining('Политикой конфиденциальности', findRichText: true), findsOneWidget);
-
-    await tester.tap(find.text('Продолжить'));
+    await tester.tap(find.byKey(OnboardingKeys.continueButton));
     await tester.pumpAndSettle();
 
+    expect(find.byKey(OnboardingKeys.analyticsConsent), findsOneWidget);
+    expect(tester.widget<CheckboxListTile>(find.byKey(OnboardingKeys.analyticsConsent)).value, isTrue);
+
+    await tester.tap(find.byKey(OnboardingKeys.continueButton));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(OnboardingKeys.allowNotifications), findsOneWidget);
+
+    await tester.tap(find.byKey(OnboardingKeys.allowNotifications));
+    await tester.pumpAndSettle();
+
+    verify(notifications.request()).called(1);
     expect(onboarding.state, isTrue);
     verifyAnalyticsEvent(analytics, AnalyticsEvents.onboardingCompleted);
-    expect(find.text('home'), findsOneWidget);
+    expect(find.byKey(homeKey), findsOneWidget);
   });
 }

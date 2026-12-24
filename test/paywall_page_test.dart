@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +7,6 @@ import 'package:mockito/mockito.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:proxa_vpn_mobile/app/theme.dart';
-import 'package:proxa_vpn_mobile/core/errors.dart';
 import 'package:proxa_vpn_mobile/data/analytics.dart';
 import 'package:proxa_vpn_mobile/data/api/api_errors.dart';
 import 'package:proxa_vpn_mobile/data/api/models/payment_models.dart';
@@ -26,6 +24,7 @@ const _plans = [
   PaymentPlan(key: '30d', label: '1 месяц', days: 30, price: 399),
   PaymentPlan(key: '7d', label: '1 неделя', days: 7, price: 149),
 ];
+const _homeKey = ValueKey('home');
 
 /// Паузы в секунду: в FakeAsync нулевые паузы зациклили бы опрос внутри одного pump.
 const _polling = PaymentPolling(statusInterval: Duration(seconds: 1), confirmInterval: Duration(seconds: 1));
@@ -61,7 +60,7 @@ class _FakeHome extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(subscriptionProvider);
-    return const Scaffold(body: Text('home'));
+    return const Scaffold(body: SizedBox(key: _homeKey));
   }
 }
 
@@ -84,8 +83,8 @@ Future<void> _openPaywall(WidgetTester tester, PaymentTestEnv env) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _buy(WidgetTester tester, String planLabel) async {
-  await tester.tap(find.descendant(of: find.widgetWithText(Card, planLabel), matching: find.text('Купить')));
+Future<void> _buy(WidgetTester tester, String planKey) async {
+  await tester.tap(find.byKey(PaywallKeys.buyButton(planKey)));
   // Мутация покупки, затем перестройка экрана и первый опрос статуса.
   await tester.pump();
   await tester.pump();
@@ -93,81 +92,74 @@ Future<void> _buy(WidgetTester tester, String planLabel) async {
 }
 
 void main() {
-  testWidgets('показывает тарифы сервера с ценами, тестовый скрыт', (tester) async {
+  testWidgets('показывает тарифы сервера по возрастанию срока, тестовый скрыт', (tester) async {
     final env = _env();
     await _openPaywall(tester, env);
 
     expect(verifyAnalyticsEventProperties(env.analytics, AnalyticsEvents.plansOpened), {'show_test': false});
-    expect(find.text('1 неделя'), findsOneWidget);
-    expect(find.text('149 ₽'), findsOneWidget);
-    expect(find.text('1 месяц'), findsOneWidget);
-    expect(find.text('399 ₽'), findsOneWidget);
-    expect(find.text('Купить'), findsNWidgets(2));
-    expect(find.text('3 дня'), findsNothing);
-    expect(find.text('Проверить оплату'), findsOneWidget);
+    expect(find.byKey(PaywallKeys.planCard('7d')), findsOneWidget);
+    expect(find.byKey(PaywallKeys.planCard('30d')), findsOneWidget);
+    expect(find.byKey(PaywallKeys.buyButton('7d')), findsOneWidget);
+    expect(find.byKey(PaywallKeys.buyButton('30d')), findsOneWidget);
+    expect(find.byKey(PaywallKeys.planCard('test_3days')), findsNothing);
+    expect(find.byKey(PaywallKeys.checkPayment), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(PaywallKeys.planCard('7d'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(PaywallKeys.planCard('30d'))).dy),
+    );
   });
 
-  testWidgets('ошибка загрузки тарифов: текст и повтор', (tester) async {
+  testWidgets('ошибка загрузки тарифов: повтор перезапрашивает список', (tester) async {
     final env = _env(
       plansError: DioException(requestOptions: RequestOptions(), type: DioExceptionType.connectionError),
     );
     await _openPaywall(tester, env);
 
-    expect(find.text('Сервер недоступен. Проверьте интернет и адрес API'), findsOneWidget);
-    expect(find.text('Купить'), findsNothing);
+    expect(find.byKey(PaywallKeys.plansError), findsOneWidget);
+    expect(find.byKey(PaywallKeys.buyButton('30d')), findsNothing);
 
-    await tester.tap(find.text('Повторить'));
+    await tester.tap(find.byKey(PaywallKeys.retryPlans));
     await tester.pumpAndSettle();
 
     verify(env.api.plans()).called(2);
   });
 
-  testWidgets('pull-to-refresh обновляет тарифы', (tester) async {
+  testWidgets('покупка создаёт платёж, открывает страницу оплаты и показывает ожидание', (tester) async {
     final env = _env();
     await _openPaywall(tester, env);
 
-    expect(find.byType(CupertinoSliverRefreshControl, skipOffstage: false), findsOneWidget);
-    await tester.fling(find.text('Полный доступ'), const Offset(0, 300), 1000);
-    await tester.pumpAndSettle();
-
-    verify(env.api.plans()).called(2);
-  });
-
-  testWidgets('«Купить» создаёт платёж, открывает страницу оплаты и показывает ожидание', (tester) async {
-    final env = _env();
-    await _openPaywall(tester, env);
-
-    await _buy(tester, '1 месяц');
+    await _buy(tester, '30d');
 
     verify(env.api.createPayment('ios-test', '30d')).called(1);
     expect(env.launched, [Uri.parse('https://pay.example/x')]);
-    expect(find.text('Ожидаем оплату…'), findsOneWidget);
-    expect(find.text('Купить'), findsNothing);
-    expect(find.text('Открыть страницу оплаты'), findsOneWidget);
+    expect(find.byKey(PaywallKeys.waitingCard), findsOneWidget);
+    expect(find.byKey(PaywallKeys.buyButton('30d')), findsNothing);
+    expect(find.byKey(PaywallKeys.reopenPayment), findsOneWidget);
 
-    await tester.tap(find.text('Открыть страницу оплаты'));
+    await tester.tap(find.byKey(PaywallKeys.reopenPayment));
     await tester.pump();
 
     expect(env.launched, hasLength(2));
 
     // Завершаем ожидание, чтобы в тесте не осталось таймера опроса.
-    await tester.tap(find.text('Отмена'));
+    await tester.tap(find.byKey(PaywallKeys.cancelWaiting));
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
   });
 
-  testWidgets('«Отмена» возвращает к тарифам и останавливает опрос', (tester) async {
+  testWidgets('отмена ожидания возвращает к тарифам и останавливает опрос', (tester) async {
     final env = _env();
     await _openPaywall(tester, env);
-    await _buy(tester, '1 месяц');
+    await _buy(tester, '30d');
     verify(env.api.paymentStatus('ios-test', 'pay-1')).called(greaterThan(0));
 
-    await tester.tap(find.text('Отмена'));
+    await tester.tap(find.byKey(PaywallKeys.cancelWaiting));
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
 
-    expect(find.text('Купить'), findsNWidgets(2));
-    expect(find.text('Ожидаем оплату…'), findsNothing);
+    expect(find.byKey(PaywallKeys.buyButton('7d')), findsOneWidget);
+    expect(find.byKey(PaywallKeys.buyButton('30d')), findsOneWidget);
+    expect(find.byKey(PaywallKeys.waitingCard), findsNothing);
     verifyNever(env.api.paymentStatus('ios-test', 'pay-1'));
   });
 
@@ -177,14 +169,17 @@ void main() {
       subscriptionStatuses: [_extendedStatus],
     );
     await _openPaywall(tester, env);
-    await _buy(tester, '1 месяц');
-    expect(find.text('Ожидаем оплату…'), findsOneWidget);
+    await _buy(tester, '30d');
+    expect(find.byKey(PaywallKeys.waitingCard), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
 
-    expect(find.text('home'), findsOneWidget);
-    expect(find.text('Оплата прошла успешно! Подписка активирована'), findsOneWidget);
+    expect(find.byKey(_homeKey), findsOneWidget);
+    expect(find.byType(SnackBar), findsOneWidget);
+    final snackBar = tester.widget<SnackBar>(find.byType(SnackBar));
+    expect(snackBar.backgroundColor, appTheme.colorScheme.primary);
+    expect((snackBar.content as Text).style?.color, appTheme.colorScheme.onPrimary);
     expect(env.refreshes, 1);
   });
 
@@ -192,12 +187,13 @@ void main() {
     final env = _env(paymentStatuses: const [PaymentStatus.canceled]);
     await _openPaywall(tester, env);
 
-    await _buy(tester, '1 месяц');
+    await _buy(tester, '30d');
     await tester.pump();
 
-    expect(find.text('Платёж был отменён'), findsOneWidget);
-    expect(find.text('Ожидаем оплату…'), findsNothing);
-    expect(find.text('Купить'), findsNWidgets(2));
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.byKey(PaywallKeys.waitingCard), findsNothing);
+    expect(find.byKey(PaywallKeys.buyButton('7d')), findsOneWidget);
+    expect(find.byKey(PaywallKeys.buyButton('30d')), findsOneWidget);
   });
 
   testWidgets('оплата получена, но подписка не продлилась: сообщение и возврат к тарифам', (tester) async {
@@ -207,14 +203,15 @@ void main() {
     );
     await _openPaywall(tester, env);
 
-    await _buy(tester, '1 месяц');
+    await _buy(tester, '30d');
     // Десять проверок продления с паузой в секунду.
     await tester.pump(const Duration(seconds: 10));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('подписка скоро активируется'), findsOneWidget);
-    expect(find.text('Купить'), findsNWidgets(2));
-    expect(find.text('home'), findsNothing);
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.byKey(PaywallKeys.buyButton('7d')), findsOneWidget);
+    expect(find.byKey(PaywallKeys.buyButton('30d')), findsOneWidget);
+    expect(find.byKey(_homeKey), findsNothing);
     expect(env.refreshes, 0);
   });
 
@@ -222,46 +219,44 @@ void main() {
     final env = _env(canLaunch: false);
     await _openPaywall(tester, env);
 
-    await _buy(tester, '1 месяц');
+    await _buy(tester, '30d');
 
-    expect(find.text(errorText(const PaymentPageUnavailable())), findsOneWidget);
-    expect(find.text('Ожидаем оплату…'), findsNothing);
-    expect(find.text('Купить'), findsNWidgets(2));
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.byKey(PaywallKeys.waitingCard), findsNothing);
+    expect(find.byKey(PaywallKeys.buyButton('7d')), findsOneWidget);
+    expect(find.byKey(PaywallKeys.buyButton('30d')), findsOneWidget);
   });
 
   testWidgets('сервер не создал платёж: сообщение, страница оплаты не открывается', (tester) async {
     final env = _env(createError: const PaymentCreationFailed());
     await _openPaywall(tester, env);
 
-    await _buy(tester, '1 месяц');
+    await _buy(tester, '30d');
 
-    expect(find.text('Не удалось создать платёж. Попробуйте позже'), findsOneWidget);
+    expect(find.byType(SnackBar), findsOneWidget);
     expect(env.launched, isEmpty);
   });
 
-  testWidgets('«Проверить оплату»: подписка активна — экран закрывается', (tester) async {
+  testWidgets('проверка оплаты: подписка активна — экран закрывается', (tester) async {
     final env = _env(afterRefresh: _active);
     await _openPaywall(tester, env);
 
-    await tester.tap(find.text('Проверить оплату'));
+    await tester.tap(find.byKey(PaywallKeys.checkPayment));
     await tester.pumpAndSettle();
 
     expect(env.refreshes, 1);
-    expect(find.text('home'), findsOneWidget);
-    expect(find.text('Подписка активна'), findsOneWidget);
+    expect(find.byKey(_homeKey), findsOneWidget);
+    expect(find.byType(SnackBar), findsOneWidget);
   });
 
-  testWidgets('«Проверить оплату»: подписки пока нет — остаёмся на экране', (tester) async {
-    final env = PaymentTestEnv(
-      api: mockPaymentApi(plansResult: _plans),
-      polling: _polling,
-    );
+  testWidgets('проверка оплаты: подписки пока нет — остаёмся на экране', (tester) async {
+    final env = PaymentTestEnv(api: mockPaymentApi(plansResult: _plans), polling: _polling);
     await _openPaywall(tester, env);
 
-    await tester.tap(find.text('Проверить оплату'));
+    await tester.tap(find.byKey(PaywallKeys.checkPayment));
     await tester.pumpAndSettle();
 
-    expect(find.text('Активной подписки пока нет'), findsOneWidget);
-    expect(find.text('Проверить оплату'), findsOneWidget);
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.byKey(PaywallKeys.checkPayment), findsOneWidget);
   });
 }

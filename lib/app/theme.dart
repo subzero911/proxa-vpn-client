@@ -11,6 +11,16 @@ final appTheme = ThemeData(
   appBarTheme: const AppBarTheme(centerTitle: true, scrolledUnderElevation: 0),
 );
 
+/// Позитивный SnackBar в светло-зелёной гамме терминальной темы.
+SnackBar positiveSnackBar(BuildContext context, String text, {Key? key}) {
+  final scheme = Theme.of(context).colorScheme;
+  return SnackBar(
+    key: key,
+    backgroundColor: scheme.primary,
+    content: Text(text, style: TextStyle(color: scheme.onPrimary)),
+  );
+}
+
 /// Моноширинный вариант стиля для «терминальных» надписей.
 TextStyle? mono(TextStyle? style) =>
     style?.copyWith(fontFamily: 'monospace', fontFamilyFallback: const ['Menlo', 'Courier'], letterSpacing: 1.2);
