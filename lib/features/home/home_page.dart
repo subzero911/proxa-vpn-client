@@ -15,6 +15,17 @@ import '../../providers/subscription_provider.dart';
 import '../../providers/vpn_provider.dart';
 import '../common/mutation_error_listener.dart';
 
+abstract final class HomeKeys {
+  static const powerButton = ValueKey('home_power_button');
+  static const retrySubscription = ValueKey('home_retry_subscription');
+  static const startTrial = ValueKey('home_start_trial');
+  static const openPaywall = ValueKey('home_open_paywall');
+  static const noSubscription = ValueKey('home_no_subscription');
+  static const trialExpired = ValueKey('home_trial_expired');
+  static const vpnPrimerDialog = ValueKey('home_vpn_primer_dialog');
+  static const vpnPrimerContinue = ValueKey('home_vpn_primer_continue');
+}
+
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
@@ -109,10 +120,12 @@ class _PrimerDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    key: HomeKeys.vpnPrimerDialog,
     title: Text(title),
     content: Text(text),
     actions: [
       FilledButton(
+        key: HomeKeys.vpnPrimerContinue,
         onPressed: () => Navigator.of(context).pop(true),
         child: const Text('Продолжить'),
       ),
@@ -153,6 +166,7 @@ class _PowerButton extends ConsumerWidget {
           Padding(
             padding: const .all(10),
             child: OutlinedButton(
+              key: HomeKeys.powerButton,
               style: OutlinedButton.styleFrom(
                 shape: const CircleBorder(),
                 foregroundColor: stateColor,
@@ -262,11 +276,13 @@ class _NoSubscriptionCard extends ConsumerWidget {
           crossAxisAlignment: .stretch,
           children: [
             Text(
+              key: trialUsed ? HomeKeys.trialExpired : HomeKeys.noSubscription,
               trialUsed ? 'Пробный период закончился' : 'Нет активной подписки',
               textAlign: .center,
             ),
             if (!trialUsed)
               FilledButton.tonal(
+                key: HomeKeys.startTrial,
                 onPressed: trialPending
                     ? null
                     : () => context.push(Routes.trial),
@@ -274,10 +290,12 @@ class _NoSubscriptionCard extends ConsumerWidget {
                   trialPending ? 'Запуск...' : 'Начать пробный период',
                 ),
               ),
-            FilledButton(
-              onPressed: () => context.push(Routes.paywall),
-              child: const Text('Оформить подписку'),
-            ),
+            if (!trialPending)
+              FilledButton(
+                key: HomeKeys.openPaywall,
+                onPressed: () => context.push(Routes.paywall),
+                child: const Text('Оформить подписку'),
+              ),
           ],
         ),
       ),
@@ -302,6 +320,7 @@ class _ErrorCard extends ConsumerWidget {
           style: TextStyle(color: Theme.of(context).colorScheme.error),
         ),
         TextButton.icon(
+          key: HomeKeys.retrySubscription,
           onPressed: pending
               ? null
               : () => runMutation(

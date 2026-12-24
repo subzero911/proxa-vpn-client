@@ -13,23 +13,22 @@ void main() {
     testWidgets('connectivity notice starting $initialStatus', (tester) async {
       final statuses = StreamController<InternetStatus>();
       addTearDown(statuses.close);
+      const pageKey = ValueKey('page');
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [
-            connectivityProvider.overrideWith((_) => statuses.stream),
-          ],
+          overrides: [connectivityProvider.overrideWith((_) => statuses.stream)],
           child: MaterialApp(
             theme: appTheme,
             builder: (_, child) => ConnectivityNotice(child: child!),
-            home: const Scaffold(body: Text('Экран')),
+            home: const Scaffold(body: SizedBox(key: pageKey)),
           ),
         ),
       );
 
-      final offline = find.text('Нет подключения к интернету');
-      final restored = find.text('Интернет восстановлен');
-      final page = tester.element(find.text('Экран'));
+      final offline = find.byKey(ConnectivityKeys.offlineBanner);
+      final restored = find.byKey(ConnectivityKeys.restoredSnackbar);
+      final page = tester.element(find.byKey(pageKey));
       expect(offline, findsNothing);
       expect(restored, findsNothing);
 
@@ -45,7 +44,7 @@ void main() {
       expect(offline, findsOneWidget);
       await tester.pump(const Duration(seconds: 10));
       expect(offline, findsOneWidget);
-      expect(tester.element(find.text('Экран')), same(page));
+      expect(tester.element(find.byKey(pageKey)), same(page));
 
       statuses.add(InternetStatus.connected);
       await tester.pumpAndSettle();

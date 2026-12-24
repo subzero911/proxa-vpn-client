@@ -13,6 +13,18 @@ import '../../providers/core_providers.dart';
 import '../../providers/paywall_provider.dart';
 import '../common/mutation_error_listener.dart';
 
+abstract final class PaywallKeys {
+  static const plansError = ValueKey('paywall_plans_error');
+  static const retryPlans = ValueKey('paywall_retry_plans');
+  static const waitingCard = ValueKey('paywall_waiting_card');
+  static const reopenPayment = ValueKey('paywall_reopen_payment');
+  static const cancelWaiting = ValueKey('paywall_cancel_waiting');
+  static const checkPayment = ValueKey('paywall_check_payment');
+
+  static ValueKey planCard(String planKey) => ValueKey('paywall_plan_$planKey');
+  static ValueKey buyButton(String planKey) => ValueKey('paywall_buy_$planKey');
+}
+
 class PaywallPage extends ConsumerStatefulWidget {
   const PaywallPage({super.key});
 
@@ -108,6 +120,7 @@ class _PlanCard extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Card(
+      key: PaywallKeys.planCard(plan.key),
       child: Padding(
         padding: const .symmetric(horizontal: 16, vertical: 12),
         child: Row(
@@ -123,6 +136,7 @@ class _PlanCard extends ConsumerWidget {
               ),
             ),
             FilledButton(
+              key: PaywallKeys.buyButton(plan.key),
               onPressed: purchasePending ? null : () => runMutation(purchaseMutation, ref, (tsx) => purchase(tsx, plan)),
               child: const Text('Купить'),
             ),
@@ -159,6 +173,7 @@ class _WaitingCard extends ConsumerWidget {
     });
 
     return Card(
+      key: PaywallKeys.waitingCard,
       child: Padding(
         padding: const .all(16),
         child: Column(
@@ -183,10 +198,12 @@ class _WaitingCard extends ConsumerWidget {
             ),
             if (!confirming) ...[
               FilledButton.tonal(
+                key: PaywallKeys.reopenPayment,
                 onPressed: reopening ? null : () => runMutation(reopenPaymentMutation, ref, reopenPayment),
                 child: const Text('Открыть страницу оплаты'),
               ),
               TextButton(
+                key: PaywallKeys.cancelWaiting,
                 onPressed: () => ref.read(pendingPaymentProvider.notifier).clear(),
                 child: const Text('Отмена'),
               ),
@@ -211,10 +228,12 @@ class _PaywallError extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Column(
+    key: PaywallKeys.plansError,
     spacing: 8,
     children: [
       Text(message, textAlign: .center, style: TextStyle(color: Theme.of(context).colorScheme.error)),
       TextButton(
+        key: PaywallKeys.retryPlans,
         onPressed: () => ref.invalidate(paymentPlansProvider),
         child: const Text('Повторить'),
       ),
@@ -230,6 +249,7 @@ class _CheckButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = ref.watch(checkSubscriptionMutation) is MutationPending;
     return TextButton(
+      key: PaywallKeys.checkPayment,
       onPressed: pending ? null : () => runMutation(checkSubscriptionMutation, ref, checkSubscription),
       child: Text(pending ? 'Проверка...' : 'Проверить оплату'),
     );

@@ -48,10 +48,7 @@ class _ErrorSubscription extends Subscription {
   @override
   Future<SubscriptionState> build() async {
     onBuild();
-    throw DioException(
-      requestOptions: RequestOptions(),
-      type: DioExceptionType.connectionTimeout,
-    );
+    throw DioException(requestOptions: RequestOptions(), type: DioExceptionType.connectionTimeout);
   }
 }
 
@@ -64,19 +61,9 @@ class _StaticSubscription extends Subscription {
   Future<SubscriptionState> build() async => value;
 }
 
-const _host = VpnHost(
-  id: 'h1',
-  remark: 'Test host',
-  protocol: 'VLESS',
-  config: '{}',
-);
+const _host = VpnHost(id: 'h1', remark: 'Test host', protocol: 'VLESS', config: '{}');
 
-Future<void> _pumpHome(
-  WidgetTester tester,
-  SubscriptionState state, {
-  Vpn? vpn,
-  AppStorage? storage,
-}) async {
+Future<void> _pumpHome(WidgetTester tester, SubscriptionState state, {Vpn? vpn, AppStorage? storage}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -92,9 +79,7 @@ Future<void> _pumpHome(
 }
 
 void main() {
-  testWidgets('главный экран центрирован, повтор перезапрашивает подписку', (
-    tester,
-  ) async {
+  testWidgets('главный экран центрирован, повтор перезапрашивает подписку', (tester) async {
     tester.view.physicalSize = const Size(393, 852);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -106,9 +91,7 @@ void main() {
         overrides: [
           vpnProvider.overrideWith(_FakeVpn.new),
           selectedHostProvider.overrideWith(_FakeSelectedHost.new),
-          subscriptionProvider.overrideWith(
-            () => _ErrorSubscription(() => attempts++),
-          ),
+          subscriptionProvider.overrideWith(() => _ErrorSubscription(() => attempts++)),
         ],
         child: MaterialApp(theme: appTheme, home: const HomePage()),
       ),
@@ -116,14 +99,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(attempts, 1);
-    expect(find.text('/* PROXA VPN */'), findsOneWidget);
-    expect(find.text('Повторить'), findsOneWidget);
-    expect(
-      tester.getCenter(find.byType(OutlinedButton)).dx,
-      moreOrLessEquals(393 / 2),
-    );
+    expect(find.byKey(HomeKeys.retrySubscription), findsOneWidget);
+    expect(tester.getCenter(find.byKey(HomeKeys.powerButton)).dx, moreOrLessEquals(393 / 2));
 
-    await tester.tap(find.text('Повторить'));
+    await tester.tap(find.byKey(HomeKeys.retrySubscription));
     await tester.pumpAndSettle();
 
     expect(attempts, 2);
@@ -132,13 +111,11 @@ void main() {
   testWidgets('без пользователя доступны триал и оплата', (tester) async {
     await _pumpHome(tester, const NoUser());
 
-    expect(find.text('Начать пробный период'), findsOneWidget);
-    expect(find.text('Оформить подписку'), findsOneWidget);
+    expect(find.byKey(HomeKeys.startTrial), findsOneWidget);
+    expect(find.byKey(HomeKeys.openPaywall), findsOneWidget);
   });
 
-  testWidgets('использованный триал: только оплата, кулдаун игнорируется', (
-    tester,
-  ) async {
+  testWidgets('использованный триал: только оплата, кулдаун игнорируется', (tester) async {
     final now = DateTime.now();
     for (final inCooldown in [false, true]) {
       await _pumpHome(
@@ -148,114 +125,83 @@ void main() {
             isActive: false,
             inCooldown: inCooldown,
             trialEndsAt: now.subtract(const Duration(days: 1)),
-            cooldownEndsAt: inCooldown
-                ? now.add(const Duration(days: 5))
-                : null,
+            cooldownEndsAt: inCooldown ? now.add(const Duration(days: 5)) : null,
           ),
         ),
       );
 
-      expect(find.text('Пробный период закончился'), findsOneWidget);
-      expect(find.text('Начать пробный период'), findsNothing);
-      expect(find.text('Оформить подписку'), findsOneWidget);
+      expect(find.byKey(HomeKeys.trialExpired), findsOneWidget);
+      expect(find.byKey(HomeKeys.startTrial), findsNothing);
+      expect(find.byKey(HomeKeys.openPaywall), findsOneWidget);
     }
   });
 
-  testWidgets(
-    'активный триал при Expired: кнопка триала доступна для восстановления',
-    (tester) async {
-      await _pumpHome(
-        tester,
-        Expired(
-          TrialInfo(
-            isActive: true,
-            inCooldown: false,
-            trialEndsAt: DateTime.now().add(const Duration(days: 2)),
-          ),
-        ),
-      );
+  testWidgets('активный триал при Expired: кнопка триала доступна для восстановления', (tester) async {
+    await _pumpHome(
+      tester,
+      Expired(
+        TrialInfo(isActive: true, inCooldown: false, trialEndsAt: DateTime.now().add(const Duration(days: 2))),
+      ),
+    );
 
-      expect(find.text('Начать пробный период'), findsOneWidget);
-      expect(find.text('Пробный период закончился'), findsNothing);
-    },
-  );
+    expect(find.byKey(HomeKeys.startTrial), findsOneWidget);
+    expect(find.byKey(HomeKeys.trialExpired), findsNothing);
+  });
 
-  testWidgets(
-    'первое подключение: сначала пояснение разрешения VPN, затем toggle',
-    (tester) async {
-      final storage = MockAppStorage();
-      when(storage.vpnPrimerShown).thenReturn(false);
-      when(storage.setVpnPrimerShown()).thenAnswer((_) async {});
-      var toggles = 0;
-      final vpn = _RecordingVpn(() => toggles++);
+  testWidgets('первое подключение: сначала пояснение разрешения VPN, затем toggle', (tester) async {
+    final storage = MockAppStorage();
+    when(storage.vpnPrimerShown).thenReturn(false);
+    when(storage.setVpnPrimerShown()).thenAnswer((_) async {});
+    var toggles = 0;
+    final vpn = _RecordingVpn(() => toggles++);
 
-      await _pumpHome(
-        tester,
-        const Active(hosts: [_host]),
-        vpn: vpn,
-        storage: storage,
-      );
+    await _pumpHome(tester, const Active(hosts: [_host]), vpn: vpn, storage: storage);
 
-      await tester.tap(find.byType(OutlinedButton));
-      await tester.pumpAndSettle();
+    await tester.tap(find.byKey(HomeKeys.powerButton));
+    await tester.pumpAndSettle();
 
-      expect(find.text('Разрешение VPN'), findsOneWidget);
-      expect(toggles, 0);
+    expect(find.byKey(HomeKeys.vpnPrimerDialog), findsOneWidget);
+    expect(toggles, 0);
 
-      await tester.tap(find.text('Продолжить'));
-      await tester.pumpAndSettle();
+    await tester.tap(find.byKey(HomeKeys.vpnPrimerContinue));
+    await tester.pumpAndSettle();
 
-      verify(storage.setVpnPrimerShown()).called(1);
-      expect(toggles, 1);
-    },
-  );
+    verify(storage.setVpnPrimerShown()).called(1);
+    expect(toggles, 1);
+  });
 
-  testWidgets('праймер уже показан: подключение сразу, без диалога', (
-    tester,
-  ) async {
+  testWidgets('праймер уже показан: подключение сразу, без диалога', (tester) async {
     final storage = MockAppStorage();
     when(storage.vpnPrimerShown).thenReturn(true);
     var toggles = 0;
     final vpn = _RecordingVpn(() => toggles++);
 
-    await _pumpHome(
-      tester,
-      const Active(hosts: [_host]),
-      vpn: vpn,
-      storage: storage,
-    );
+    await _pumpHome(tester, const Active(hosts: [_host]), vpn: vpn, storage: storage);
 
-    await tester.tap(find.byType(OutlinedButton));
+    await tester.tap(find.byKey(HomeKeys.powerButton));
     await tester.pumpAndSettle();
 
-    expect(find.text('Разрешение VPN'), findsNothing);
+    expect(find.byKey(HomeKeys.vpnPrimerDialog), findsNothing);
     expect(toggles, 1);
     verifyNever(storage.setVpnPrimerShown());
   });
 
-  testWidgets('закрытие праймера без подтверждения: подключения нет', (
-    tester,
-  ) async {
+  testWidgets('закрытие праймера без подтверждения: подключения нет', (tester) async {
     final storage = MockAppStorage();
     when(storage.vpnPrimerShown).thenReturn(false);
     var toggles = 0;
     final vpn = _RecordingVpn(() => toggles++);
 
-    await _pumpHome(
-      tester,
-      const Active(hosts: [_host]),
-      vpn: vpn,
-      storage: storage,
-    );
+    await _pumpHome(tester, const Active(hosts: [_host]), vpn: vpn, storage: storage);
 
-    await tester.tap(find.byType(OutlinedButton));
+    await tester.tap(find.byKey(HomeKeys.powerButton));
     await tester.pumpAndSettle();
-    expect(find.text('Разрешение VPN'), findsOneWidget);
+    expect(find.byKey(HomeKeys.vpnPrimerDialog), findsOneWidget);
 
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
-    expect(find.text('Разрешение VPN'), findsNothing);
+    expect(find.byKey(HomeKeys.vpnPrimerDialog), findsNothing);
     expect(toggles, 0);
     verifyNever(storage.setVpnPrimerShown());
   });

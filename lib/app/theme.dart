@@ -12,9 +12,10 @@ final appTheme = ThemeData(
 );
 
 /// Позитивный SnackBar в светло-зелёной гамме терминальной темы.
-SnackBar positiveSnackBar(BuildContext context, String text) {
+SnackBar positiveSnackBar(BuildContext context, String text, {Key? key}) {
   final scheme = Theme.of(context).colorScheme;
   return SnackBar(
+    key: key,
     backgroundColor: scheme.primary,
     content: Text(text, style: TextStyle(color: scheme.onPrimary)),
   );

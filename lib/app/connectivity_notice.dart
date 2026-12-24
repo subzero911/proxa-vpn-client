@@ -5,6 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import '../providers/connectivity_provider.dart';
 import 'theme.dart';
 
+abstract final class ConnectivityKeys {
+  static const offlineBanner = ValueKey('connectivity_offline_banner');
+  static const restoredSnackbar = ValueKey('connectivity_restored_snackbar');
+}
+
 class ConnectivityNotice extends ConsumerWidget {
   const ConnectivityNotice({required this.child, super.key});
 
@@ -18,7 +23,7 @@ class ConnectivityNotice extends ConsumerWidget {
       if (previous?.value == InternetStatus.disconnected &&
           next.value == InternetStatus.connected) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(positiveSnackBar(context, 'Интернет восстановлен'));
+            .showSnackBar(positiveSnackBar(context, 'Интернет восстановлен', key: ConnectivityKeys.restoredSnackbar));
       }
     });
 
@@ -32,6 +37,7 @@ class ConnectivityNotice extends ConsumerWidget {
         children: [
           if (offline)
             Material(
+              key: ConnectivityKeys.offlineBanner,
               color: const Color(0xFFB71C1C),
               child: SafeArea(
                 top: false,
