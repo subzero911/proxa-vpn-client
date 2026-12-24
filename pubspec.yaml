@@ -30,6 +30,7 @@ environment:
 dependencies:
   amplitude_flutter: ^4.9.0
   android_id: ^1.0.0
+  cupertino_ui: ^1.1.8
   device_info_plus: ^13.3.0
   dio: ^5.11.1
   flutter:
