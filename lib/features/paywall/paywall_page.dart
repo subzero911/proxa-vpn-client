@@ -1,4 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/experimental/mutation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -59,49 +58,32 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
       child: Scaffold(
         appBar: AppBar(title: Text('ПОДПИСКА', style: mono(textTheme.titleLarge))),
         body: SafeArea(
-          child: CustomScrollView(
-            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-            slivers: [
-              CupertinoSliverRefreshControl(onRefresh: () => _refreshPlans(ref)),
-              SliverPadding(
-                padding: const .all(24),
-                sliver: SliverList.list(
-                  children: [
-                    Text('Полный доступ', style: mono(textTheme.headlineSmall)?.copyWith(color: scheme.primary)),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Все серверы, без ограничений по трафику. Оплата разовая, без автопродления.',
-                      style: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-                    ),
-                    const SizedBox(height: 24),
-                    if (pending != null)
-                      _WaitingCard(attempt: pending)
-                    else ...[
-                      ...switch (ref.watch(paymentPlansProvider)) {
-                        AsyncData(:final value) => value.map((plan) => _PlanCard(plan: plan)),
-                        AsyncError(:final error) => [_PaywallError(message: errorText(error))],
-                        _ => [const Center(child: CircularProgressIndicator())],
-                      },
-                      const SizedBox(height: 16),
-                      const _CheckButton(),
-                    ],
-                  ],
-                ),
+          child: ListView(
+            padding: const .all(24),
+            children: [
+              Text('Полный доступ', style: mono(textTheme.headlineSmall)?.copyWith(color: scheme.primary)),
+              const SizedBox(height: 8),
+              Text(
+                'Все серверы, без ограничений по трафику. Оплата разовая, без автопродления.',
+                style: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
               ),
+              const SizedBox(height: 24),
+              if (pending != null)
+                _WaitingCard(attempt: pending)
+              else ...[
+                ...switch (ref.watch(paymentPlansProvider)) {
+                  AsyncData(:final value) => value.map((plan) => _PlanCard(plan: plan)),
+                  AsyncError(:final error) => [_PaywallError(message: errorText(error))],
+                  _ => [const Center(child: CircularProgressIndicator())],
+                },
+                const SizedBox(height: 16),
+                const _CheckButton(),
+              ],
             ],
           ),
         ),
       ),
     );
-  }
-}
-
-Future<void> _refreshPlans(WidgetRef ref) async {
-  final refreshed = ref.refresh(paymentPlansProvider.future);
-  try {
-    await refreshed;
-  } catch (_) {
-    // Ошибку показывает список тарифов.
   }
 }
 
