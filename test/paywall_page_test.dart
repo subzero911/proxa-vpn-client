@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -125,6 +126,7 @@ void main() {
     final env = _env();
     await _openPaywall(tester, env);
 
+    expect(find.byType(CupertinoSliverRefreshControl, skipOffstage: false), findsOneWidget);
     await tester.fling(find.text('Полный доступ'), const Offset(0, 300), 1000);
     await tester.pumpAndSettle();
 
