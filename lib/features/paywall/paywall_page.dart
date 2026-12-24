@@ -1,4 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/experimental/mutation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -60,9 +59,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
         appBar: AppBar(title: Text('ПОДПИСКА', style: mono(textTheme.titleLarge))),
         body: SafeArea(
           child: CustomScrollView(
-            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
             slivers: [
-              CupertinoSliverRefreshControl(onRefresh: () => _refreshPlans(ref)),
               SliverPadding(
                 padding: const .all(24),
                 sliver: SliverList.list(
@@ -93,15 +90,6 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
         ),
       ),
     );
-  }
-}
-
-Future<void> _refreshPlans(WidgetRef ref) async {
-  final refreshed = ref.refresh(paymentPlansProvider.future);
-  try {
-    await refreshed;
-  } catch (_) {
-    // Ошибку показывает список тарифов.
   }
 }
 

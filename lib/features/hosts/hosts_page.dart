@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,21 +19,23 @@ class HostsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text('СЕРВЕРЫ', style: mono(Theme.of(context).textTheme.titleLarge))),
-      body: RefreshIndicator(
-        onRefresh: () => ref.read(subscriptionProvider.notifier).refresh(),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            const _AutoTile(),
-            const Divider(height: 1),
-            ...hosts.map((host) => _HostTile(host: host)),
-            if (hosts.isEmpty)
-              const Padding(
-                padding: .all(32),
-                child: Text('Нет доступных серверов', textAlign: .center),
-              ),
-          ],
-        ),
+      body: CustomScrollView(
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+        slivers: [
+          CupertinoSliverRefreshControl(onRefresh: () => ref.read(subscriptionProvider.notifier).refresh()),
+          SliverList.list(
+            children: [
+              const _AutoTile(),
+              const Divider(height: 1),
+              ...hosts.map((host) => _HostTile(host: host)),
+              if (hosts.isEmpty)
+                const Padding(
+                  padding: .all(32),
+                  child: Text('Нет доступных серверов', textAlign: .center),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
