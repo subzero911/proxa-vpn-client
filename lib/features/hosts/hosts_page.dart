@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_riverpod/experimental/mutation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,9 +17,20 @@ class HostsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hosts = ref.watch(subscriptionProvider.select((s) => s.value?.hosts ?? const <VpnHost>[]));
+    final pings = {for (final host in hosts) host: ref.watch(pingHostMutation(host))};
+    final busy = pings.values.any((ping) => ping is MutationPending);
 
     return Scaffold(
-      appBar: AppBar(title: Text('СЕРВЕРЫ', style: mono(Theme.of(context).textTheme.titleLarge))),
+      appBar: AppBar(
+        title: Text('СЕРВЕРЫ', style: mono(Theme.of(context).textTheme.titleLarge)),
+        actions: [
+          IconButton(
+            tooltip: 'Проверить пинг серверов',
+            icon: const Icon(Icons.bolt),
+            onPressed: busy || hosts.isEmpty ? null : () => _pingHosts(ref, hosts),
+          ),
+        ],
+      ),
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         slivers: [
@@ -27,7 +39,7 @@ class HostsPage extends ConsumerWidget {
             children: [
               const _AutoTile(),
               const Divider(height: 1),
-              ...hosts.map((host) => _HostTile(host: host)),
+              for (final host in hosts) _HostTile(host: host, ping: pings[host]!),
               if (hosts.isEmpty)
                 const Padding(
                   padding: .all(32),
@@ -37,6 +49,18 @@ class HostsPage extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+Future<void> _pingHosts(WidgetRef ref, List<VpnHost> hosts) async {
+  // На iOS временные проверки используют один экземпляр Xray.
+  for (final host in hosts) {
+    if (!ref.context.mounted || ref.read(subscriptionProvider).value?.hosts != hosts) return;
+    await runMutation(
+      pingHostMutation(host),
+      ref,
+      (tsx) => tsx.get(vpnProvider.notifier).ping(host).timeout(const Duration(seconds: 15)),
     );
   }
 }
@@ -70,9 +94,10 @@ class _AutoTile extends ConsumerWidget {
 }
 
 class _HostTile extends ConsumerWidget {
-  const _HostTile({required this.host});
+  const _HostTile({required this.host, required this.ping});
 
   final VpnHost host;
+  final MutationState<int> ping;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -87,7 +112,20 @@ class _HostTile extends ConsumerWidget {
         host.details,
         style: mono(Theme.of(context).textTheme.bodySmall)?.copyWith(color: scheme.onSurfaceVariant),
       ),
-      trailing: selected ? Icon(Icons.check, color: scheme.primary) : null,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          if (ping is MutationPending)
+            const CupertinoActivityIndicator()
+          else if (ping is! MutationIdle)
+            Text(switch (ping) {
+              MutationSuccess(:final value) when value >= 0 => '$value мс',
+              _ => '—',
+            }, style: mono(Theme.of(context).textTheme.bodyMedium)),
+          if (selected) Icon(Icons.check, color: scheme.primary),
+        ],
+      ),
       onTap: () => _select(context, ref, host),
     );
   }

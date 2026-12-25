@@ -15,6 +15,7 @@ part 'vpn_provider.g.dart';
 
 /// Подключение/отключение — состояние круглой кнопки.
 final toggleVpnMutation = Mutation<void>();
+final pingHostMutation = Mutation<int>();
 
 /// Состояние VPN-соединения.
 class VpnState {
@@ -73,6 +74,11 @@ class Vpn extends _$Vpn {
     final hosts = ref.read(subscriptionProvider).value?.hosts ?? const [];
     final host = pickHost(hosts, ref.read(selectedHostProvider), _random);
     if (host != null) await connect(host);
+  }
+
+  Future<int> ping(VpnHost host) async {
+    await _initialized;
+    return _vless.getServerDelay(config: host.config);
   }
 
   Future<void> connect(VpnHost host) async {
