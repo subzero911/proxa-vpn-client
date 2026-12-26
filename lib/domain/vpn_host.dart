@@ -12,6 +12,7 @@ class VpnHost {
     required this.remark,
     required this.protocol,
     required this.config,
+    this.tcpEndpoint,
     this.transport,
     this.security,
   });
@@ -23,11 +24,21 @@ class VpnHost {
     final settings = outbound?['settings'];
     final stream = outbound?['streamSettings'];
     final rawProtocol = '${outbound?['protocol'] ?? 'xray'}'.toLowerCase();
-    final endpoint = outbound == null ? '' : _endpoint(outbound);
+    final server = _server(settings);
+    final address = '${server?['address'] ?? ''}';
+    final port = '${server?['port'] ?? ''}';
+    final endpoint = server == null ? '' : '$address:$port';
+    final portNumber = int.tryParse(port);
     final network = stream is Map ? '${stream['network'] ?? 'tcp'}'.toLowerCase() : 'tcp';
     final security = stream is Map ? '${stream['security'] ?? 'none'}'.toLowerCase() : 'none';
     final remark = parsed.remark.isEmpty ? endpoint : parsed.remark;
+    final usesTcp = rawProtocol != 'hysteria' &&
+        rawProtocol != 'wireguard' &&
+        const {'tcp', 'raw', 'ws', 'grpc', 'xhttp', 'splithttp', 'httpupgrade', 'h2', 'http'}.contains(network);
     return VpnHost(
+      tcpEndpoint: usesTcp && address.isNotEmpty && portNumber != null && portNumber > 0 && portNumber <= 65535
+          ? (address: address, port: portNumber)
+          : null,
       id: '$rawProtocol|$endpoint|$remark',
       remark: remark,
       protocol: _protocolLabel(rawProtocol, settings is Map ? settings : const {}),
@@ -57,6 +68,8 @@ class VpnHost {
   /// Полный Xray JSON для startVless.
   final String config;
 
+  final ({String address, int port})? tcpEndpoint;
+
   /// Описание без адреса сервера, например `VLESS · TCP · Reality`.
   String get details => [protocol, transport, security].nonNulls.join(' · ');
 }
@@ -70,13 +83,10 @@ Map<String, dynamic>? _proxyOutbound(Object? config) {
       .firstOrNull;
 }
 
-/// `address:port` сервера — нужен только для стабильного id, в UI не показывается.
-String _endpoint(Map<String, dynamic> outbound) {
-  final settings = outbound['settings'];
-  if (settings is! Map) return '';
+Map? _server(Object? settings) {
+  if (settings is! Map) return null;
   final servers = settings['vnext'] ?? settings['servers'];
-  final server = servers is List && servers.firstOrNull is Map ? servers.first as Map : settings;
-  return '${server['address'] ?? ''}:${server['port'] ?? ''}';
+  return servers is List && servers.firstOrNull is Map ? servers.first as Map : settings;
 }
 
 String _protocolLabel(String protocol, Map settings) => switch (protocol) {

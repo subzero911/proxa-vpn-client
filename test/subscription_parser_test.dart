@@ -61,6 +61,9 @@ void main() {
       expect(hosts.map((h) => h.remark), ['DE Reality', 'NL XHTTP', 'FI Hy2']);
       expect(hosts.map((h) => h.details), ['VLESS · TCP · Reality', 'VLESS · XHTTP · TLS', 'Hysteria2 · TLS']);
       expect(hosts.every((h) => jsonDecode(h.config) is Map), isTrue);
+      expect(hosts[0].tcpEndpoint, (address: '1.2.3.4', port: 443));
+      expect(hosts[1].tcpEndpoint, (address: 'nl.example.com', port: 443));
+      expect(hosts[2].tcpEndpoint, isNull);
     });
 
     test('Xray JSON от панели: массив конфигов, «://» внутри JSON не мешает', () {

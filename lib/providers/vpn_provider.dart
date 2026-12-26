@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_riverpod/experimental/mutation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_vless/flutter_vless.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -15,6 +17,12 @@ part 'vpn_provider.g.dart';
 
 /// Подключение/отключение — состояние круглой кнопки.
 final toggleVpnMutation = Mutation<void>();
+final pingHostMutation = Mutation<int>();
+
+/// Сохраняет последний замер по стабильному ID хоста между открытиями списка.
+final hostPingProvider = Provider.family<MutationState<int>, String>(
+  (ref, hostId) => ref.watch(pingHostMutation(hostId)),
+);
 
 /// Состояние VPN-соединения.
 class VpnState {
@@ -73,6 +81,19 @@ class Vpn extends _$Vpn {
     final hosts = ref.read(subscriptionProvider).value?.hosts ?? const [];
     final host = pickHost(hosts, ref.read(selectedHostProvider), _random);
     if (host != null) await connect(host);
+  }
+
+  Future<int> ping(VpnHost host) async {
+    // Нативный Xray ставит проверки в очередь. TCP-порты проверяем напрямую.
+    if (host.tcpEndpoint case final endpoint?) {
+      final timer = Stopwatch()..start();
+      final socket = await Socket.connect(endpoint.address, endpoint.port, timeout: const Duration(seconds: 15));
+      timer.stop();
+      socket.destroy();
+      return timer.elapsedMilliseconds;
+    }
+    await _initialized;
+    return _vless.getServerDelay(config: host.config);
   }
 
   Future<void> connect(VpnHost host) async {
