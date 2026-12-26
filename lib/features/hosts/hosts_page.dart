@@ -54,9 +54,24 @@ class HostsPage extends ConsumerWidget {
 }
 
 Future<void> _pingHosts(WidgetRef ref, List<VpnHost> hosts) async {
+  final route = ModalRoute.of(ref.context);
+  final nativeHosts = hosts.where((host) => host.tcpEndpoint == null);
+
+  // На iOS у Xray одна очередь для проверок и управления VPN.
+  // Передаём следующую проверку только пока список открыт.
+  Future<void> pingNativeHosts() async {
+    for (final host in nativeHosts) {
+      if (!ref.context.mounted || route?.isCurrent == false) return;
+      if (ref.read(subscriptionProvider).value?.hosts != hosts) return;
+      await runMutation(pingHostMutation(host), ref, (tsx) => tsx.get(vpnProvider.notifier).ping(host));
+    }
+  }
+
   await Future.wait([
     for (final host in hosts)
-      runMutation(pingHostMutation(host), ref, (tsx) => tsx.get(vpnProvider.notifier).ping(host)),
+      if (host.tcpEndpoint != null)
+        runMutation(pingHostMutation(host), ref, (tsx) => tsx.get(vpnProvider.notifier).ping(host)),
+    pingNativeHosts(),
   ]);
 }
 
