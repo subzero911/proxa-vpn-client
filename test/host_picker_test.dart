@@ -20,6 +20,31 @@ void main() {
     expect(hosts, contains(pickHost(hosts, 'removed', Random(1))));
   });
 
+  const russianHost = VpnHost(id: 'ru', remark: 'Россия — Москва', protocol: 'VLESS', config: '{}');
+  final otherHost = _host('de');
+
+  test('Россия в имени исключается из случайного выбора независимо от регистра', () {
+    final mixedHosts = [
+      russianHost,
+      _host('РОССИЯ'),
+      _host('россия'),
+      otherHost,
+    ];
+    for (var seed = 0; seed < 10; seed++) {
+      expect(pickHost(mixedHosts, null, Random(seed)), same(otherHost));
+      expect(pickHost(mixedHosts, 'removed', Random(seed)), same(otherHost));
+    }
+  });
+
+  test('российский хост можно выбрать вручную', () {
+    expect(pickHost([russianHost, otherHost], 'ru', Random(1)), same(russianHost));
+  });
+
+  test('только российские хосты без ручного выбора — null', () {
+    expect(pickHost([russianHost], null, Random(1)), isNull);
+    expect(pickHost([russianHost], 'removed', Random(1)), isNull);
+  });
+
   test('пустой список — null', () {
     expect(pickHost(const [], 'a', Random()), isNull);
   });
