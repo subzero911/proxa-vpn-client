@@ -17,7 +17,7 @@ class HostsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hosts = ref.watch(subscriptionProvider.select((s) => s.value?.hosts ?? const <VpnHost>[]));
-    final pings = {for (final host in hosts) host: ref.watch(pingHostMutation(host))};
+    final pings = {for (final host in hosts) host: ref.watch(hostPingProvider(host.id))};
     final busy = pings.values.any((ping) => ping is MutationPending);
 
     return Scaffold(
@@ -63,14 +63,14 @@ Future<void> _pingHosts(WidgetRef ref, List<VpnHost> hosts) async {
     for (final host in nativeHosts) {
       if (!ref.context.mounted || route?.isCurrent == false) return;
       if (ref.read(subscriptionProvider).value?.hosts != hosts) return;
-      await runMutation(pingHostMutation(host), ref, (tsx) => tsx.get(vpnProvider.notifier).ping(host));
+      await runMutation(pingHostMutation(host.id), ref, (tsx) => tsx.get(vpnProvider.notifier).ping(host));
     }
   }
 
   await Future.wait([
     for (final host in hosts)
       if (host.tcpEndpoint != null)
-        runMutation(pingHostMutation(host), ref, (tsx) => tsx.get(vpnProvider.notifier).ping(host)),
+        runMutation(pingHostMutation(host.id), ref, (tsx) => tsx.get(vpnProvider.notifier).ping(host)),
     pingNativeHosts(),
   ]);
 }

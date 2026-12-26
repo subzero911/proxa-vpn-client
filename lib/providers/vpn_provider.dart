@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_riverpod/experimental/mutation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_vless/flutter_vless.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -17,6 +18,11 @@ part 'vpn_provider.g.dart';
 /// Подключение/отключение — состояние круглой кнопки.
 final toggleVpnMutation = Mutation<void>();
 final pingHostMutation = Mutation<int>();
+
+/// Сохраняет последний замер по стабильному ID хоста между открытиями списка.
+final hostPingProvider = Provider.family<MutationState<int>, String>(
+  (ref, hostId) => ref.watch(pingHostMutation(hostId)),
+);
 
 /// Состояние VPN-соединения.
 class VpnState {
