@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_riverpod/experimental/mutation.dart';
@@ -77,6 +78,14 @@ class Vpn extends _$Vpn {
   }
 
   Future<int> ping(VpnHost host) async {
+    // Нативный Xray ставит проверки в очередь. TCP-порты проверяем напрямую.
+    if (host.tcpEndpoint case final endpoint?) {
+      final timer = Stopwatch()..start();
+      final socket = await Socket.connect(endpoint.address, endpoint.port, timeout: const Duration(seconds: 15));
+      timer.stop();
+      socket.destroy();
+      return timer.elapsedMilliseconds;
+    }
     await _initialized;
     return _vless.getServerDelay(config: host.config);
   }

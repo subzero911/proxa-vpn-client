@@ -54,15 +54,10 @@ class HostsPage extends ConsumerWidget {
 }
 
 Future<void> _pingHosts(WidgetRef ref, List<VpnHost> hosts) async {
-  // На iOS временные проверки используют один экземпляр Xray.
-  for (final host in hosts) {
-    if (!ref.context.mounted || ref.read(subscriptionProvider).value?.hosts != hosts) return;
-    await runMutation(
-      pingHostMutation(host),
-      ref,
-      (tsx) => tsx.get(vpnProvider.notifier).ping(host).timeout(const Duration(seconds: 15)),
-    );
-  }
+  await Future.wait([
+    for (final host in hosts)
+      runMutation(pingHostMutation(host), ref, (tsx) => tsx.get(vpnProvider.notifier).ping(host)),
+  ]);
 }
 
 /// Сохраняет выбор и, если VPN включён, переподключается на выбранный хост.
